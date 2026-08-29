@@ -201,6 +201,7 @@ CREATE TABLE predictions (
 );
 
 SELECT current_database();
+SELECT "current_user"();
 
 SELECT * FROM customers;
 SELECT * FROM prediction_requests;

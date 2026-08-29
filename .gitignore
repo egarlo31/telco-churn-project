@@ -1,11 +1,21 @@
-# venv
+# Python virtual environment
 .venv/
-# Directory make for PyCharm
-.idea/
-# Directory make for cat
-notebooks/catboost_info/
-# Files make for python
-__pycache__/
-*.pyc
 
+# Python cache / compiled files
+__pycache__/
+*.py[cod]
+
+# Environment variables
 .env
+
+# IDE files
+.idea/
+
+# CatBoost generated files
+notebooks/catboost_info/
+
+# Spring Boot / Maven build output
+springboot/target/
+
+# Logs
+*.log
