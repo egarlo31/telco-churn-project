@@ -1,10 +1,5 @@
 -- Stores the original customer attributes used by the churn system
 
--- 1. Historical/ raw customer data
-DROP TABLE IF EXISTS predictions;
-DROP TABLE IF EXISTS prediction_requests;
-DROP TABLE IF EXISTS customers;
-
 CREATE TABLE customers(
     customer_id VARCHAR(50) PRIMARY KEY,
 
@@ -204,5 +199,15 @@ SELECT current_database();
 SELECT "current_user"();
 
 SELECT * FROM customers;
-SELECT * FROM prediction_requests;
+SELECT
+    COUNT(*) AS rows,
+    (
+        SELECT COUNT(*)
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'customers'
+    ) AS columns
+FROM customers;
+
+SELECT * FROM prediction_requests;x
 SELECT * FROM predictions;
