@@ -7,7 +7,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class TelcoChurnApplication {
 
     public static void main(String[] args) {
-
         SpringApplication.run(TelcoChurnApplication.class, args);
     }
 }
