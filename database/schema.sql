@@ -209,5 +209,5 @@ SELECT
     ) AS columns
 FROM customers;
 
-SELECT * FROM prediction_requests;x
+SELECT * FROM prediction_requests;
 SELECT * FROM predictions;
