@@ -1,0 +1,14 @@
+# Copy to backend.tf (or pass -backend-config flags) after bootstrapping the
+# bucket. See the "State bootstrap" section in README.md.
+#
+# Terraform >= 1.10 can lock state with S3 itself (use_lockfile), so no
+# DynamoDB table is required.
+terraform {
+  backend "s3" {
+    bucket       = "REPLACE-WITH-YOUR-STATE-BUCKET"
+    key          = "telco-churn/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

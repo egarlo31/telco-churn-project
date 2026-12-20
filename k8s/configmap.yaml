@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: telco-config
+  namespace: telco-churn
+data:
+  # FastAPI inference service
+  MODEL_PATH: /workspace/artifacts/selected_inference_pipeline.joblib
+  MODEL_VERSION: lightgbm-sigmoid-calibrated-v1
+  LOG_LEVEL: INFO
+
+  # Spring Boot orchestration API
+  DB_URL: jdbc:postgresql://postgres:5432/telco_churn
+  DB_USERNAME: telco_app
+  ML_SERVICE_URL: http://fastapi:8000
+  ML_CONNECT_TIMEOUT: 2s
+  ML_READ_TIMEOUT: 5s

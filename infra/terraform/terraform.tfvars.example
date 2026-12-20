@@ -1,0 +1,27 @@
+# Development / demonstration configuration.
+# Copy to terraform.tfvars (gitignored) and adjust.
+
+aws_region           = "us-east-1"
+project              = "telco-churn"
+environment          = "dev"
+allowed_ingress_cidr = "0.0.0.0/0" # restrict to your office/home IP
+
+# Optional: set an ACM certificate ARN to enable HTTPS + HTTP redirect.
+acm_certificate_arn = null
+
+# Required: create this secret out of band (see README.md) so it never enters
+# Terraform state. It must be a JSON secret containing a "password" key.
+app_auth_password_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:telco-churn/app-auth"
+
+# Cost-conscious defaults
+db_instance_class       = "db.t4g.micro"
+db_multi_az             = false
+db_backup_retention_days = 1
+db_deletion_protection  = false
+db_skip_final_snapshot  = true
+ecr_image_tag_mutability = "MUTABLE"
+enable_container_insights = false
+
+fastapi_image_tag    = "latest"
+springboot_image_tag = "latest"
+log_retention_days   = 7

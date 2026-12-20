@@ -1,0 +1,31 @@
+# Production-oriented configuration.
+# Copy to terraform.tfvars (gitignored) and review every value.
+#
+# This does NOT make the deployment production-ready on its own: HTTPS,
+# authentication, remote state and a reviewed plan are also required.
+
+aws_region           = "us-east-1"
+project              = "telco-churn"
+environment          = "prod"
+allowed_ingress_cidr = "203.0.113.0/24" # replace with your corporate egress CIDR
+
+# HTTPS listener + HTTP -> HTTPS redirect
+acm_certificate_arn = "arn:aws:acm:us-east-1:000000000000:certificate/replace-me"
+
+# Created out of band; JSON secret with a "password" key.
+app_auth_password_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:telco-churn/app-auth"
+
+# Availability and durability
+db_instance_class        = "db.t4g.small"
+db_multi_az              = true
+db_backup_retention_days = 14
+db_deletion_protection   = true
+db_skip_final_snapshot   = false
+
+# Supply chain and observability
+ecr_image_tag_mutability  = "IMMUTABLE"
+enable_container_insights = true
+log_retention_days        = 30
+
+fastapi_image_tag    = "v1.0.0"
+springboot_image_tag = "v1.0.0"
