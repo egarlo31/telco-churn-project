@@ -1,0 +1,17 @@
+# Explicit local development configuration (SEC-002).
+#
+# The default compose.yaml only publishes the Spring Boot entry point (8080).
+# Use this override when you need to reach PostgreSQL or FastAPI directly
+# from the host (psql, database/scripts, debugging):
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#
+# This is a development-only configuration. Do not use it in shared or
+# production environments: both services have no public-facing hardening.
+services:
+  db:
+    ports: !override
+      - "5433:5432"
+  fastapi:
+    ports: !override
+      - "8000:8000"

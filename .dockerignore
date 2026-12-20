@@ -1,0 +1,32 @@
+# Build artifacts and local state that must never enter the FastAPI image.
+.git
+.gitignore
+.github
+.idea
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+
+# Data and notebooks are training-time assets; the image needs the
+# serialized artifacts, not the raw data.
+data
+notebooks
+reports
+docs
+tests
+infra
+k8s
+scripts
+
+# Local configuration and secrets.
+.env
+.env.*
+!.env.example
+*.log
+
+# Other Docker definitions.
+compose.yaml
+Makefile
+springboot/Dockerfile

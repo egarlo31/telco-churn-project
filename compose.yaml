@@ -1,17 +1,87 @@
+name: telco-churn
+
 services:
   db:
     image: postgres:17
-
     environment:
       POSTGRES_DB: telco_churn
       POSTGRES_USER: telco_app
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-
-    ports:
-      - "5433:5432"
-
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    # Not published to the host by default (SEC-002). Use compose.dev.yaml
+    # for an explicitly documented local development configuration.
+    expose:
+      - "5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telco_app -d telco_churn"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - telco_net
+
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MODEL_PATH: /workspace/artifacts/selected_inference_pipeline.joblib
+      MODEL_VERSION: lightgbm-sigmoid-calibrated-v1
+      # DECISION_THRESHOLD is optional: when unset the service reads
+      # artifacts/decision_threshold.json produced by notebook 07.
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    # Internal service: reachable from the Compose network only.
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - telco_net
+
+  springboot:
+    build:
+      context: .
+      dockerfile: springboot/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/telco_churn
+      DB_USERNAME: telco_app
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      ML_SERVICE_URL: http://fastapi:8000
+      ML_CONNECT_TIMEOUT: 2s
+      ML_READ_TIMEOUT: 5s
+      APP_AUTH_USERNAME: ${APP_AUTH_USERNAME:?APP_AUTH_USERNAME must be set in .env}
+      APP_AUTH_PASSWORD: ${APP_AUTH_PASSWORD:?APP_AUTH_PASSWORD must be set in .env}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      fastapi:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - telco_net
 
 volumes:
   postgres_data:
+
+networks:
+  telco_net:
+    driver: bridge
