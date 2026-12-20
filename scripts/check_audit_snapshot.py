@@ -34,9 +34,8 @@ EXPECTED_FAILURES = {
 
 
 def main() -> int:
-    python = PROJECT_ROOT / ".venv" / "bin" / "python"
     command = [
-        str(python),
+        sys.executable,
         "-m",
         "pytest",
         "-q",

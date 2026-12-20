@@ -64,6 +64,7 @@ from app.core.contracts import (
     load_model_metadata,
     load_threshold_config,
 )
+from app.core.version_compat import is_python_version_compatible
 from app.services.model_service import ModelService
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -323,7 +324,14 @@ def test_model_artifact_integrity(served_pipeline):
 
     assert metadata.versions["scikit-learn"] == sklearn.__version__
     assert metadata.versions["lightgbm"] == lightgbm.__version__
-    assert metadata.versions["python"] == platform.python_version()
+    # Major.minor must match; patch releases (e.g. 3.12.13 vs 3.12.16 in CI)
+    # are compatible. The exact training version stays in the metadata.
+    assert is_python_version_compatible(
+        metadata.versions["python"], platform.python_version()
+    ), (
+        f"Python {platform.python_version()} is incompatible with the training "
+        f"environment {metadata.versions['python']} (major.minor must match)"
+    )
 
 
 def test_model_and_threshold_compatibility():

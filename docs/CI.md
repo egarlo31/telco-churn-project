@@ -4,7 +4,7 @@
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `.github/workflows/ci.yml` | push to `main`/`master`, pull request | Fast mandatory checks |
+| `.github/workflows/ci.yml` | push to `main`/`master`, pull request | Mandatory checks |
 | `.github/workflows/ml-reproducibility.yml` | weekly schedule, manual dispatch | Full notebook re-execution and artifact comparison (up to 3 h) |
 
 ### `ci.yml` jobs
@@ -13,21 +13,29 @@
 |---|---|
 | Python tests and lint | ruff (historical snapshot excluded), project tests, active remediation-state tests, ML quality gates, historical snapshot drift check |
 | Java tests | `mvn test` (unit, web slice, H2 integration, security) |
+| Frontend tests and build | `npm run lint`, `npm run typecheck`, `npm test` (Vitest), `npm run build` |
 | PostgreSQL integration tests | migrations + constraint tests against PostgreSQL 17 |
-| Docker builds | FastAPI image, Spring Boot image, `docker compose config` |
-| Compose integration | Builds and starts the full stack, checks health, 401/200 authentication and a persisted prediction, then tears it down |
+| Docker builds | FastAPI, Spring Boot and frontend images; `docker compose config` |
+| Compose integration | Builds and starts all four services, checks health, 401/200 authentication, a persisted prediction, then runs the Playwright browser suite against the live stack |
 | Terraform validation | `terraform fmt -check`, `init -backend=false`, `validate` |
 | Kubernetes manifests | `kubectl kustomize` + kubeconform strict validation |
 
 The expensive ML reproducibility run is deliberately **not** part of pull-request
-CI.
+CI; it runs weekly and on demand.
 
 ## Local equivalents
 
+Prerequisites: `.venv` with `requirements-dev.txt`, Node.js 22+, Maven/JDK 21,
+Docker (daemon for E2E), and `kubectl`/`terraform`/`kubeconform` (or binaries in
+`.tools/`).
+
 ```bash
-make test               # Python + Java + PostgreSQL + active audit + quality gates
-make lint
-make validate           # test + lint + Compose/K8s/Terraform static checks + snapshot drift
+make test               # Python + Java + PostgreSQL + active audit + ML gates + frontend unit
+make lint               # ruff + eslint
+make validate           # comprehensive: test, lint, frontend typecheck/build, static infra,
+                        # audit snapshot signature, and the Playwright E2E deployment
+make validate-fast      # same without the Playwright E2E deployment
+make test-e2e           # isolated Compose stack + Playwright only
 make test-audit-history # historical snapshot signature check
 make test-notebooks     # in-place notebook execution (developer tool)
 ```
@@ -42,6 +50,7 @@ Required status checks (must be up to date before merging):
 
 - `Python tests and lint`
 - `Java tests`
+- `Frontend tests and build`
 - `PostgreSQL integration tests`
 - `Docker builds`
 - `Compose integration`
