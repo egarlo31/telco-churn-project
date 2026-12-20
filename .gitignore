@@ -19,3 +19,29 @@ springboot/target/
 
 # Logs
 *.log
+
+# Terraform local state and caches (the provider lock file is committed)
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/terraform.tfvars
+infra/terraform/backend.tf
+infra/terraform/crash.log
+infra/terraform/*.tfplan
+infra/terraform/tfplan
+infra/terraform/destroy.tfplan
+
+# OS files
+.DS_Store
+
+# Local Kubernetes secret
+k8s/secret.yaml
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Local tool binaries (terraform, kubeconform)
+.tools/

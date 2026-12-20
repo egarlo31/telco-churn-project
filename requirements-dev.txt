@@ -1,0 +1,10 @@
+# Tests, linting and database tooling.
+# Install with: pip install -r requirements-dev.txt
+-r requirements-ml.txt
+
+httpx==0.28.1
+psycopg[binary]==3.3.4
+pytest==9.2.0
+pytest-cov==7.1.0
+python-dotenv==1.2.3
+ruff==0.17.8
