@@ -25,7 +25,8 @@ set -a; source .env; set +a
 echo "Building and starting the stack..."
 docker compose up -d --build
 
-echo "Waiting for services to become healthy (max 5 minutes)..."
+EXPECTED_SERVICES="$(docker compose config --services | wc -l | tr -d ' ')"
+echo "Waiting for $EXPECTED_SERVICES services to become healthy (max 5 minutes)..."
 for _ in $(seq 1 60); do
     if docker compose ps --format json \
         | grep -q '"Health":"unhealthy"'; then
@@ -37,22 +38,24 @@ for _ in $(seq 1 60); do
     running="$(docker compose ps --status running --format '{{.Service}}' | sort | tr '\n' ' ')"
     healthy="$(docker compose ps --status running --format '{{.Service}} {{.Health}}' | grep -c ' healthy' || true)"
 
-    if [[ "$healthy" -ge 3 ]]; then
+    if [[ "$healthy" -ge "$EXPECTED_SERVICES" ]]; then
         echo "All services are healthy: $running"
         break
     fi
     sleep 5
 done
 
-if [[ "${healthy:-0}" -lt 3 ]]; then
+if [[ "${healthy:-0}" -lt "$EXPECTED_SERVICES" ]]; then
     docker compose ps
     docker compose logs --tail=100
     fail "services did not become healthy in time."
 fi
 
 echo
+FRONTEND_PORT="$(docker compose port frontend 8080 | cut -d: -f2)"
 SPRING_PORT="$(docker compose port springboot 8080 | cut -d: -f2)"
 echo "Local deployment ready:"
+echo "  Frontend  : http://localhost:${FRONTEND_PORT}   <-- browser entry point"
 echo "  Spring API: http://localhost:${SPRING_PORT}/api/health (HTTP Basic required for /api/**)"
 echo "  FastAPI and PostgreSQL are internal to the Compose network."
-echo "  For direct access run: docker compose -f compose.yaml -f compose.dev.yaml up -d"
+echo "  For direct backend access run: docker compose -f compose.yaml -f compose.dev.yaml up -d"

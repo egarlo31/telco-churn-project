@@ -6,6 +6,7 @@ MVN ?= mvn
 TF ?= $(if $(shell command -v terraform 2>/dev/null),$(shell command -v terraform),$(CURDIR)/.tools/terraform)
 KUBECONFORM ?= $(if $(shell command -v kubeconform 2>/dev/null),$(shell command -v kubeconform),$(CURDIR)/.tools/kubeconform)
 KUBECTL ?= kubectl
+NPM ?= npm
 
 .DEFAULT_GOAL := help
 
@@ -18,8 +19,9 @@ help:
 	@echo "Telco Churn platform - available targets"
 	@echo ""
 	@echo "  install             Install Python development dependencies"
-	@echo "  test                Active regression suites: Python, Java, PostgreSQL, remediation-state, ML quality gates"
-	@echo "  validate            test + lint + Compose/Kubernetes/Terraform static validation + historical snapshot drift check"
+	@echo "  test                Active suites: Python, Java, PostgreSQL, audit-state, ML gates, frontend unit"
+	@echo "  validate            Comprehensive: test + lint + frontend typecheck/build + static infra + snapshot + Playwright E2E"
+	@echo "  validate-fast       validate without the (slow) Playwright E2E deployment"
 	@echo "  test-audit-history  Check that the frozen audit snapshot fails ONLY on the 9 documented tests"
 	@echo "  test-notebooks      Re-execute every notebook in place (slow; modifies outputs)"
 	@echo "  lint                ruff on Python sources (historical snapshot excluded)"
@@ -35,7 +37,7 @@ help:
 install:
 	$(PIP) install -r requirements-dev.txt
 
-test: test-python test-java test-db test-active-audit test-quality
+test: test-python test-java test-db test-active-audit test-quality test-frontend
 
 test-python:
 	@test -x "$(PYTHON)" || { echo "ERROR: $(PYTHON) not found. Create the venv and install requirements-dev.txt."; exit 1; }
@@ -70,9 +72,30 @@ test-notebooks:
 
 test-all: test test-notebooks
 
-lint:
+lint: lint-python lint-frontend
+
+lint-python:
 	@test -x "$(PYTHON)" || { echo "ERROR: $(PYTHON) not found. Create the venv and install requirements-dev.txt."; exit 1; }
 	.venv/bin/ruff check app tests database/scripts --exclude tests/audit
+
+lint-frontend:
+	@command -v $(NPM) >/dev/null 2>&1 || { echo "ERROR: npm not found. Install Node.js 22+."; exit 1; }
+	cd frontend && $(NPM) run lint
+
+typecheck-frontend:
+	@command -v $(NPM) >/dev/null 2>&1 || { echo "ERROR: npm not found. Install Node.js 22+."; exit 1; }
+	cd frontend && $(NPM) run typecheck
+
+build-frontend:
+	@command -v $(NPM) >/dev/null 2>&1 || { echo "ERROR: npm not found. Install Node.js 22+."; exit 1; }
+	cd frontend && $(NPM) run build
+
+test-frontend:
+	@command -v $(NPM) >/dev/null 2>&1 || { echo "ERROR: npm not found. Install Node.js 22+."; exit 1; }
+	cd frontend && $(NPM) test
+
+test-e2e:
+	./scripts/run_frontend_e2e.sh
 
 compose-validate:
 	@command -v docker >/dev/null 2>&1 || { echo "ERROR: docker not found. Install Docker with the Compose plugin."; exit 1; }
@@ -92,7 +115,9 @@ terraform-validate:
 
 # Comprehensive repository validation. Never deploys and never deletes
 # containers, databases or volumes.
-validate: lint test compose-validate k8s-validate terraform-validate test-audit-history
+validate: validate-fast test-e2e
+
+validate-fast: lint test typecheck-frontend build-frontend compose-validate k8s-validate terraform-validate test-audit-history
 
 seed:
 	docker compose exec -T db psql -U telco_app -d telco_churn -v ON_ERROR_STOP=1 -f - < database/seed.sql

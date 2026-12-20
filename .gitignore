@@ -43,5 +43,13 @@ k8s/secret.yaml
 htmlcov/
 .coverage
 
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/public/model-info/
+
 # Local tool binaries (terraform, kubeconform)
 .tools/

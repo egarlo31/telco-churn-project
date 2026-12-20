@@ -90,9 +90,17 @@ def test_nan_is_rejected_with_json_422():
 def test_default_compose_only_publishes_the_entry_point():
     compose = yaml.safe_load((PROJECT_ROOT / "compose.yaml").read_text())
 
+    # Internal services are reachable only on the Compose network.
     assert "ports" not in compose["services"]["db"]
     assert "ports" not in compose["services"]["fastapi"]
-    assert compose["services"]["springboot"]["ports"] == ["8080:8080"]
+
+    # Public entry points are bound to localhost, never 0.0.0.0.
+    assert compose["services"]["frontend"]["ports"] == [
+        "127.0.0.1:${FRONTEND_PORT:-3000}:8080"
+    ]
+    assert compose["services"]["springboot"]["ports"] == [
+        "127.0.0.1:${SPRING_PORT:-8080}:8080"
+    ]
 
     # compose.dev.yaml uses the Compose-specific !override tag.
     class PermissiveLoader(yaml.SafeLoader):
