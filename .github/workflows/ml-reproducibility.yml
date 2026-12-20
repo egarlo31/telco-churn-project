@@ -1,0 +1,31 @@
+name: ML reproducibility (full)
+
+# Expensive: re-executes every notebook in a sandbox copy and compares the
+# regenerated artifacts with the released ones. Not part of pull-request CI.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0" # every Sunday at 03:00 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ml-reproducibility
+  cancel-in-progress: false
+
+jobs:
+  notebooks:
+    name: Notebook and model reproducibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Re-execute notebooks in a sandbox and compare artifacts
+        run: ./scripts/verify_ml_reproducibility.sh

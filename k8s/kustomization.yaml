@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: telco-churn
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - fastapi.yaml
+  - springboot.yaml
+  - networkpolicies.yaml
+  # secret.yaml is created locally from secret.example.yaml and is
+  # intentionally not listed here (it is gitignored).

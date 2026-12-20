@@ -7,6 +7,8 @@ __pycache__/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # IDE files
 .idea/
@@ -19,3 +21,44 @@ springboot/target/
 
 # Logs
 *.log
+
+# Terraform local state and caches (the provider lock file is committed)
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
+infra/terraform/backend.tf
+infra/terraform/crash.log
+infra/terraform/*.tfplan
+infra/terraform/tfplan
+infra/terraform/destroy.tfplan
+
+# OS files
+.DS_Store
+
+# Local Kubernetes secret
+k8s/secret.yaml
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/public/model-info/
+
+# Local tool binaries (terraform, kubeconform)
+.tools/
+
+# Jupyter checkpoints and TypeScript incremental builds
+.ipynb_checkpoints/
+*.tsbuildinfo
+
+# Rendered manifest left behind if a validation run is interrupted
+/rendered-k8s.yaml

@@ -1,0 +1,127 @@
+{
+  "description": "Golden prediction reference for the served pipeline (train rows only).",
+  "model_artifact": "selected_inference_pipeline.joblib",
+  "tolerance": 1e-06,
+  "rows": [
+    {
+      "features": {
+        "gender": "Male",
+        "SeniorCitizen": 0,
+        "Partner": "No",
+        "Dependents": "No",
+        "tenure": 35,
+        "PhoneService": "No",
+        "MultipleLines": "No phone service",
+        "InternetService": "DSL",
+        "OnlineSecurity": "No",
+        "OnlineBackup": "No",
+        "DeviceProtection": "Yes",
+        "TechSupport": "No",
+        "StreamingTV": "Yes",
+        "StreamingMovies": "Yes",
+        "Contract": "Month-to-month",
+        "PaperlessBilling": "No",
+        "PaymentMethod": "Electronic check",
+        "MonthlyCharges": 49.2,
+        "TotalCharges": 1701.65
+      },
+      "expected_probability": 0.2714627882563185
+    },
+    {
+      "features": {
+        "gender": "Male",
+        "SeniorCitizen": 0,
+        "Partner": "Yes",
+        "Dependents": "Yes",
+        "tenure": 15,
+        "PhoneService": "Yes",
+        "MultipleLines": "No",
+        "InternetService": "Fiber optic",
+        "OnlineSecurity": "Yes",
+        "OnlineBackup": "No",
+        "DeviceProtection": "No",
+        "TechSupport": "No",
+        "StreamingTV": "No",
+        "StreamingMovies": "No",
+        "Contract": "Month-to-month",
+        "PaperlessBilling": "No",
+        "PaymentMethod": "Mailed check",
+        "MonthlyCharges": 75.1,
+        "TotalCharges": 1151.55
+      },
+      "expected_probability": 0.2952667290456016
+    },
+    {
+      "features": {
+        "gender": "Male",
+        "SeniorCitizen": 0,
+        "Partner": "Yes",
+        "Dependents": "Yes",
+        "tenure": 13,
+        "PhoneService": "No",
+        "MultipleLines": "No phone service",
+        "InternetService": "DSL",
+        "OnlineSecurity": "Yes",
+        "OnlineBackup": "Yes",
+        "DeviceProtection": "No",
+        "TechSupport": "Yes",
+        "StreamingTV": "No",
+        "StreamingMovies": "No",
+        "Contract": "Two year",
+        "PaperlessBilling": "No",
+        "PaymentMethod": "Mailed check",
+        "MonthlyCharges": 40.55,
+        "TotalCharges": 590.35
+      },
+      "expected_probability": 0.02163315546082158
+    },
+    {
+      "features": {
+        "gender": "Female",
+        "SeniorCitizen": 0,
+        "Partner": "Yes",
+        "Dependents": "No",
+        "tenure": 26,
+        "PhoneService": "Yes",
+        "MultipleLines": "No",
+        "InternetService": "DSL",
+        "OnlineSecurity": "No",
+        "OnlineBackup": "Yes",
+        "DeviceProtection": "Yes",
+        "TechSupport": "No",
+        "StreamingTV": "Yes",
+        "StreamingMovies": "Yes",
+        "Contract": "Two year",
+        "PaperlessBilling": "Yes",
+        "PaymentMethod": "Credit card (automatic)",
+        "MonthlyCharges": 73.5,
+        "TotalCharges": 1905.7
+      },
+      "expected_probability": 0.037498978257832445
+    },
+    {
+      "features": {
+        "gender": "Male",
+        "SeniorCitizen": 0,
+        "Partner": "Yes",
+        "Dependents": "Yes",
+        "tenure": 1,
+        "PhoneService": "Yes",
+        "MultipleLines": "No",
+        "InternetService": "DSL",
+        "OnlineSecurity": "No",
+        "OnlineBackup": "No",
+        "DeviceProtection": "No",
+        "TechSupport": "No",
+        "StreamingTV": "No",
+        "StreamingMovies": "No",
+        "Contract": "Month-to-month",
+        "PaperlessBilling": "No",
+        "PaymentMethod": "Electronic check",
+        "MonthlyCharges": 44.55,
+        "TotalCharges": 44.55
+      },
+      "expected_probability": 0.5520686081791055
+    }
+  ]
+}

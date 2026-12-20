@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-19T23:59:42.083005+00:00",
+  "served_model_artifact": "selected_inference_pipeline.joblib",
+  "calibration_method": "sigmoid_lgbm",
+  "decision_threshold": 0.2,
+  "threshold_costs_are_hypothetical": true,
+  "n_test": 1409,
+  "n_test_positives": 374,
+  "test_positive_rate": 0.2654364797728886,
+  "calibrated": {
+    "roc_auc": 0.8471970342814332,
+    "pr_auc": 0.6628460600906552,
+    "brier": 0.13491627510140422,
+    "log_loss": 0.4142798058359032,
+    "ece": 0.022588109122363247,
+    "metrics_at_thresholds": {
+      "calibrated @ 0.20 (served)": {
+        "precision": 0.47391952309985097,
+        "recall": 0.8502673796791443,
+        "f1": 0.6086124401913876,
+        "true_positive": 318.0,
+        "false_positive": 353.0,
+        "false_negative": 56.0,
+        "true_negative": 682.0
+      },
+      "calibrated @ 0.50": {
+        "precision": 0.6655629139072847,
+        "recall": 0.5374331550802139,
+        "f1": 0.5946745562130178,
+        "true_positive": 201.0,
+        "false_positive": 101.0,
+        "false_negative": 173.0,
+        "true_negative": 934.0
+      },
+      "uncalibrated @ 0.34": {
+        "precision": 0.4469496021220159,
+        "recall": 0.9010695187165776,
+        "f1": 0.5975177304964538,
+        "true_positive": 337.0,
+        "false_positive": 417.0,
+        "false_negative": 37.0,
+        "true_negative": 618.0
+      }
+    },
+    "bootstrap_95ci": {
+      "mean": {
+        "roc_auc": 0.8472460272634985,
+        "pr_auc": 0.662713759425325,
+        "brier": 0.134681426934562,
+        "f1_served": 0.6076432689401821,
+        "f1_default": 0.5942321585528167
+      },
+      "ci_2.5%": {
+        "roc_auc": 0.8255041505516325,
+        "pr_auc": 0.6107383218820627,
+        "brier": 0.12423423857446111,
+        "f1_served": 0.5711256132058582,
+        "f1_default": 0.5483697270471464
+      },
+      "ci_97.5%": {
+        "roc_auc": 0.8675178264162995,
+        "pr_auc": 0.7127271269931489,
+        "brier": 0.1443693270434437,
+        "f1_served": 0.64096509551055,
+        "f1_default": 0.6375341056582241
+      }
+    }
+  },
+  "uncalibrated_reference": {
+    "roc_auc": 0.8466945671549252,
+    "pr_auc": 0.6635162185457608,
+    "brier": 0.16106158881506558,
+    "log_loss": 0.48179772298457635,
+    "ece": 0.14328252623552964,
+    "threshold": 0.34
+  },
+  "test_set_exposed_before": true,
+  "test_set_exposure_note": "Baseline models were scored on the test set in notebook 04. Model, calibration and threshold selection used training data only. This is a confirmatory second look, not a pristine holdout."
+}

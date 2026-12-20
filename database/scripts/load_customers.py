@@ -10,12 +10,14 @@ The module:
 - executes batch database insertion into PostgreSQL.
 """
 
+import os
+import re
 from pathlib import Path
+
 import pandas as pd
 import psycopg
 from dotenv import load_dotenv
-import os
-import re
+
 
 def normalize_column(column: str) -> str:
     """
@@ -71,20 +73,20 @@ print("Starting database load...")
 # Load environment variables from .env file
 load_dotenv(ROOT / ".env")
 
-# Extract database credentials securely from environment
-password = os.environ["POSTGRES_PASSWORD"]
+# Connection settings are environment-configurable so the same script works
+# against Docker Compose (port 5433 on the host) and any other deployment.
+db_connection = {
+    "host": os.environ.get("DB_HOST", "localhost"),
+    "port": int(os.environ.get("DB_PORT", "5433")),
+    "dbname": os.environ.get("DB_NAME", "telco_churn"),
+    "user": os.environ.get("DB_USERNAME", "telco_app"),
+    "password": os.environ["POSTGRES_PASSWORD"],
+}
 
 # Establish connection to the local PostgreSQL database instance
-with psycopg.connect(
-    host="localhost",
-    port=5433,
-    dbname="telco_churn",
-    user="telco_app",
-    password=password
-) as connection:
-    with connection.cursor() as cursor:
-        # Fetch ordered column metadata for the target table from PostgreSQL system tables
-        cursor.execute("""
+with psycopg.connect(**db_connection) as connection, connection.cursor() as cursor:
+    # Fetch ordered column metadata for the target table from PostgreSQL system tables
+    cursor.execute("""
             SELECT column_name
             FROM information_schema.columns
             WHERE table_schema = 'public'
@@ -92,7 +94,7 @@ with psycopg.connect(
             ORDER BY ordinal_position;
         """)
 
-        database_columns = [row[0] for row in cursor.fetchall()]
+    database_columns = [row[0] for row in cursor.fetchall()]
 
 print("Database schema retrieved successfully.")
 
@@ -173,13 +175,7 @@ insert_query = f"""
 """
 
 # Re-open database connection to perform batch transaction
-with psycopg.connect(
-    host="localhost",
-    port=5433,
-    dbname="telco_churn",
-    user="telco_app",
-    password=password
-) as connection:
+with psycopg.connect(**db_connection) as connection:
 
     with connection.cursor() as cursor:
 

@@ -1,0 +1,11 @@
+# Isolated frontend E2E stack: alternate localhost ports so the running
+# development stack is untouched.
+#
+#   docker compose -p telco-e2e -f compose.yaml -f tests/audit/compose.frontend.yaml up -d --build
+services:
+  springboot:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+  frontend:
+    ports: !override
+      - "127.0.0.1:13000:8080"

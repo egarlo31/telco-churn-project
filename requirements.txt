@@ -1,12 +1,13 @@
-numpy
-pandas
-scikit-learn
-joblib
-matplotlib
-jupyter
-ipykernel
-fastapi
-uvicorn
-xgboost
-lightgbm
-catboost
+# Runtime dependencies for the FastAPI inference service and the
+# serialized scikit-learn / LightGBM pipeline.
+# Versions are pinned to the environment where the artifacts were validated.
+fastapi==0.141.1
+joblib==1.5.3
+lightgbm==4.7.0
+numpy==2.5.1
+pandas==3.0.5
+pydantic==2.13.4
+pydantic-settings==2.16.4
+scikit-learn==1.9.0
+scipy==1.18.0
+uvicorn==0.52.1

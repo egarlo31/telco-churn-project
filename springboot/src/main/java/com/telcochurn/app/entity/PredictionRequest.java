@@ -1,8 +1,21 @@
 package com.telcochurn.app.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.Instant;
+import org.hibernate.annotations.CreationTimestamp;
 
+/**
+ * Immutable snapshot of the customer attributes sent to the ML service.
+ *
+ * <p>Instances are created with {@link #fromCustomer(Customer)} so the entity
+ * stays read-only for the rest of the application.</p>
+ */
 @Entity
 @Table(name = "prediction_requests")
 public class PredictionRequest {
@@ -72,4 +85,47 @@ public class PredictionRequest {
     @Column(name = "total_charges", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalCharges;
 
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    public PredictionRequest() {
+    }
+
+    public static PredictionRequest fromCustomer(Customer customer) {
+        PredictionRequest request = new PredictionRequest();
+        request.customerId = customer.getCustomerId();
+        request.gender = customer.getGender();
+        request.seniorCitizen = customer.getSeniorCitizen();
+        request.partner = customer.getPartner();
+        request.dependents = customer.getDependents();
+        request.phoneService = customer.getPhoneService();
+        request.multipleLines = customer.getMultipleLines();
+        request.internetService = customer.getInternetService();
+        request.onlineSecurity = customer.getOnlineSecurity();
+        request.onlineBackup = customer.getOnlineBackup();
+        request.deviceProtection = customer.getDeviceProtection();
+        request.techSupport = customer.getTechSupport();
+        request.streamingTv = customer.getStreamingTv();
+        request.streamingMovies = customer.getStreamingMovies();
+        request.contract = customer.getContract();
+        request.paperlessBilling = customer.getPaperlessBilling();
+        request.paymentMethod = customer.getPaymentMethod();
+        request.tenure = customer.getTenure();
+        request.monthlyCharges = customer.getMonthlyCharges();
+        request.totalCharges = customer.getTotalCharges();
+        return request;
+    }
+
+    public Long getRequestId() {
+        return requestId;
+    }
+
+    public String getCustomerId() {
+        return customerId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }
