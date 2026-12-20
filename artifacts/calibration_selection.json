@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "selected_method": "sigmoid_lgbm",
+  "selection_rule": "preserve ROC-AUC and AP within 0.005 of uncalibrated; minimize mean Brier over 3 seeds; break ties within 0.001 by log loss, then by simplicity (sigmoid before isotonic)",
+  "ece_bins": 15,
+  "repeat_seeds": [
+    42,
+    2024,
+    7
+  ],
+  "n_train": 5634,
+  "test_data_used": false,
+  "metrics_by_method": [
+    {
+      "method": "sigmoid_lgbm",
+      "brier_mean": 0.1339012526,
+      "brier_std": 6.12533e-05,
+      "log_loss_mean": 0.4124294746,
+      "ece_mean": 0.0163732664,
+      "ece_std": 0.0014568898,
+      "roc_auc_mean": 0.8482232122,
+      "ap_mean": 0.665018083,
+      "mean_probability": 0.2656410062
+    },
+    {
+      "method": "isotonic_lgbm",
+      "brier_mean": 0.1340823307,
+      "brier_std": 9.27621e-05,
+      "log_loss_mean": 0.4132979414,
+      "ece_mean": 0.0136711734,
+      "ece_std": 0.0029143775,
+      "roc_auc_mean": 0.8470061408,
+      "ap_mean": 0.6631037682,
+      "mean_probability": 0.2656446173
+    },
+    {
+      "method": "unweighted_lgbm",
+      "brier_mean": 0.1340921411,
+      "brier_std": 0.0002229695,
+      "log_loss_mean": 0.4132686218,
+      "ece_mean": 0.0155651659,
+      "ece_std": 0.0018988978,
+      "roc_auc_mean": 0.847799664,
+      "ap_mean": 0.6644248303,
+      "mean_probability": 0.2649433204
+    },
+    {
+      "method": "uncalibrated_lgbm",
+      "brier_mean": 0.1592511319,
+      "brier_std": 0.0005713615,
+      "log_loss_mean": 0.4773521497,
+      "ece_mean": 0.1410357916,
+      "ece_std": 0.0005550345,
+      "roc_auc_mean": 0.847826464,
+      "ap_mean": 0.6643622803,
+      "mean_probability": 0.4063890043
+    },
+    {
+      "method": "logistic_regression",
+      "brier_mean": 0.1652137884,
+      "brier_std": 0.0001056994,
+      "log_loss_mean": 0.4906142362,
+      "ece_mean": 0.1482945634,
+      "ece_std": 0.0001603926,
+      "roc_auc_mean": 0.8455823996,
+      "ap_mean": 0.6576585001,
+      "mean_probability": 0.4136419242
+    }
+  ],
+  "generated_at_utc": "2026-12-19T23:59:17.816866+00:00"
+}

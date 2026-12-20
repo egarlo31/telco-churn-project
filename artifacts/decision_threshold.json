@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "decision_threshold": 0.2,
+  "selection_method": "expected_business_cost_on_cross_fitted_calibrated_oof",
+  "model_artifact": "selected_inference_pipeline.joblib",
+  "calibration_method": "sigmoid_lgbm",
+  "calibration_selection_artifact": "calibration_selection.json",
+  "f1_optimal_threshold": 0.33,
+  "raw_cost_minimum_threshold": 0.17,
+  "threshold_tie_break": "highest F1 within 1% of the minimum expected cost",
+  "default_threshold": 0.5,
+  "cost_false_positive": 100.0,
+  "cost_false_negative": 500.0,
+  "costs_are_hypothetical": true,
+  "oof_metrics": {
+    "calibrated": {
+      "roc_auc": 0.8483420211205751,
+      "pr_auc": 0.6640729980011696,
+      "brier": 0.13387842804336333,
+      "ece": 0.015156915078369994
+    },
+    "uncalibrated": {
+      "roc_auc": 0.848186311624235,
+      "pr_auc": 0.6643822668389063,
+      "brier": 0.15879923915157407,
+      "ece": 0.14039622614511058
+    }
+  },
+  "uncalibrated_reference": {
+    "cost_optimal_threshold": 0.34,
+    "f1_optimal_threshold": 0.54
+  },
+  "n_splits": 5,
+  "random_state": 42,
+  "generated_at_utc": "2026-12-19T23:59:30.609497+00:00"
+}
