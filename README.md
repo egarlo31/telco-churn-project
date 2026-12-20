@@ -412,6 +412,7 @@ make test               # active suites: Python, Java, PostgreSQL, audit-state, 
 make validate           # comprehensive: test + lint + frontend typecheck/build + static infra
                         # + snapshot drift check + Playwright E2E (isolated deployment)
 make validate-fast      # the same without the Playwright E2E deployment
+make tree               # repository architecture (generated files excluded)
 make lint               # ruff + eslint
 make test-quality       # ML quality gates only
 make test-e2e           # isolated four-service deployment + Playwright browser tests
