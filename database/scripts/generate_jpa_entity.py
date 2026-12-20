@@ -6,12 +6,13 @@ generate annotated Java JPA Entity class files for target database tables. It br
 PostgreSQL schema structures to Spring Boot domain models without manual intervention.
 """
 
-import psycopg
-from psycopg.rows import dict_row
-from dotenv import load_dotenv
-from pathlib import Path
 import os
 import re
+from pathlib import Path
+
+import psycopg
+from dotenv import load_dotenv
+from psycopg.rows import dict_row
 
 # -----------------------------------------------------------------------------
 # 1. Environment & Path Configurations
@@ -26,6 +27,14 @@ load_dotenv(ROOT / ".env")
 password = os.environ.get("POSTGRES_PASSWORD")
 if password is None:
     raise RuntimeError("POSTGRES_PASSWORD not found in .env file")
+
+db_connection = {
+    "host": os.environ.get("DB_HOST", "localhost"),
+    "port": int(os.environ.get("DB_PORT", "5433")),
+    "dbname": os.environ.get("DB_NAME", "telco_churn"),
+    "user": os.environ.get("DB_USERNAME", "telco_app"),
+    "password": password,
+}
 
 # Tables designated for automated JPA Entity code generation
 TABLES = [
@@ -42,6 +51,7 @@ POSTGRES_TO_JAVA = {
     "bigint": "Long",
     "numeric": "BigDecimal",
     "timestamp without time zone": "LocalDateTime",
+    "timestamp with time zone": "Instant",
     "boolean": "Boolean"
 }
 
@@ -56,7 +66,8 @@ JPA_COLUMN_PARAMS = {
 # Explicit Java package imports required for specific target data types
 JAVA_IMPORTS = {
     "BigDecimal": "import java.math.BigDecimal;",
-    "LocalDateTime": "import java.time.LocalDateTime;"
+    "LocalDateTime": "import java.time.LocalDateTime;",
+    "Instant": "import java.time.Instant;"
 }
 
 # -----------------------------------------------------------------------------
@@ -75,13 +86,7 @@ def get_table_schema(table_name: str):
     Returns:
         dict: Containing table name, columns metadata, primary keys, and foreign keys.
     """
-    with psycopg.connect(
-        host="localhost",
-        port=5433,
-        dbname="telco_churn",
-        user="telco_app",
-        password=password
-    ) as connection:
+    with psycopg.connect(**db_connection) as connection:
         print("Connected successfully")
         # Use dict_row factory to access record fields by key name rather than index
         with connection.cursor(row_factory=dict_row) as cursor:
@@ -179,7 +184,7 @@ def get_java_type(column: dict) -> str:
 
 def table_to_entity_name(table_name: str) -> str:
     """Converts a plural snake_case database table name into a singular PascalCase JPA Entity name."""
-    singular_name = table_name[:-1] if table_name.endswith("s") else table_name
+    singular_name = table_name.removesuffix("s")
     return "".join(word.capitalize() for word in singular_name.split("_"))
 
 # -----------------------------------------------------------------------------
