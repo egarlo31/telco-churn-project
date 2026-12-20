@@ -7,6 +7,8 @@ __pycache__/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # IDE files
 .idea/
@@ -24,7 +26,7 @@ springboot/target/
 infra/terraform/.terraform/
 infra/terraform/*.tfstate
 infra/terraform/*.tfstate.*
-infra/terraform/terraform.tfvars
+infra/terraform/*.tfvars
 infra/terraform/backend.tf
 infra/terraform/crash.log
 infra/terraform/*.tfplan
@@ -53,3 +55,10 @@ frontend/public/model-info/
 
 # Local tool binaries (terraform, kubeconform)
 .tools/
+
+# Jupyter checkpoints and TypeScript incremental builds
+.ipynb_checkpoints/
+*.tsbuildinfo
+
+# Rendered manifest left behind if a validation run is interrupted
+/rendered-k8s.yaml
