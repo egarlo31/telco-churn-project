@@ -1,0 +1,14 @@
+# Isolated verification of the default Compose stack (SEC-002).
+#
+# Only the Spring Boot entry point is published, on an alternate port so the
+# running development stack is untouched. FastAPI and PostgreSQL stay on the
+# internal Compose network.
+#
+# Usage:
+#   COMPOSE_PROJECT_NAME=telco-remediation \
+#   COMPOSE_FILE=compose.yaml:tests/audit/compose.remediation.yaml \
+#   make deploy-local
+services:
+  springboot:
+    ports: !override
+      - "18080:8080"

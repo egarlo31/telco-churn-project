@@ -1,0 +1,13 @@
+# Audit-only overrides: isolate ports from the running development stack.
+# Usage (from the repository root):
+#   docker compose -p telco-audit -f compose.yaml -f tests/audit/compose.audit.yaml up -d --build
+services:
+  db:
+    ports: !override
+      - "15433:5432"
+  fastapi:
+    ports: !override
+      - "18000:8000"
+  springboot:
+    ports: !override
+      - "18080:8080"
