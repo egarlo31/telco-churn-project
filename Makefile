@@ -140,5 +140,8 @@ destroy-local:
 destroy-aws:
 	./scripts/destroy-aws.sh
 
+tree:
+	@$(PYTHON) scripts/repo_tree.py
+
 compose-logs:
 	docker compose logs -f --tail=100
