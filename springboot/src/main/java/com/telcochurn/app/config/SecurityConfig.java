@@ -2,7 +2,6 @@ package com.telcochurn.app.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -55,7 +54,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/health")
                         .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/**").hasRole("API_USER")
                         .requestMatchers("/api/**").hasRole("API_USER")
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults());
