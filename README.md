@@ -568,6 +568,9 @@ persistence, restart behaviour) - was executed in this repository.
   recreate them.
 - The threshold JSON names its model artifact; the inference service refuses a
   mismatched pair.
+- Run the notebooks in dependency order: 01-06, **10**, 07, 08, 09. Notebook 10
+  writes the calibrated model that 07-09 read. `scripts/execute_notebooks.sh`
+  and the reproducibility check already use this order.
 - `scripts/verify_ml_reproducibility.sh` re-executes notebooks in a sandbox and
   compares artifacts with documented tolerances (also wired to the scheduled
   `ml-reproducibility` workflow).
