@@ -21,6 +21,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerServiceTest {
@@ -112,5 +116,15 @@ class CustomerServiceTest {
 
         assertThatThrownBy(() -> customerService.delete("MISSING"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void listAlwaysUsesTheIdAsLastSortCriterion() {
+        when(customerRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+        customerService.list(PageRequest.of(2, 10, Sort.by("tenure").descending()));
+
+        verify(customerRepository).findAll(PageRequest.of(
+                2, 10, Sort.by("tenure").descending().and(Sort.by("customerId"))));
     }
 }

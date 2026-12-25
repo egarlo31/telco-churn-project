@@ -9,7 +9,9 @@ import com.telcochurn.app.exception.ResourceNotFoundException;
 import com.telcochurn.app.mapper.CustomerMapper;
 import com.telcochurn.app.repository.CustomerRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +41,14 @@ public class CustomerService {
     }
 
     public Page<CustomerResponse> list(Pageable pageable) {
-        return customerRepository.findAll(pageable).map(CustomerMapper::toResponse);
+        // SQL gives no order by default: rows could repeat or go missing between
+        // pages. The unique ID as last criterion makes every sort stable.
+        Pageable stable = pageable.isUnpaged() ? pageable : PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by("customerId"))
+        );
+        return customerRepository.findAll(stable).map(CustomerMapper::toResponse);
     }
 
     @Transactional
