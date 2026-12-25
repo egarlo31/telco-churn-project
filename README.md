@@ -395,6 +395,7 @@ cp infra/terraform/backend.tf.example infra/terraform/backend.tf
 cd infra/terraform && cp terraform.tfvars.example terraform.tfvars
 cd ../.. && make deploy-aws                      # plan + explicit approval
 make destroy-aws                                # destroy plan + explicit approval
+# IMAGE_TAG=v1.0.0 make deploy-aws pins the release tag; see infra/terraform/README.md
 ```
 
 HTTPS on the ALB requires `acm_certificate_arn`; HTTP redirects to HTTPS once a
