@@ -1,0 +1,6 @@
+# Optional: neural-network experiments (experiments/). Not needed to serve the model.
+# On Apple Silicon this installs the native arm64 wheel (CPU + MPS).
+# Install with: pip install -r requirements-dl.txt
+-r requirements-ml.txt
+
+torch==2.16.0
