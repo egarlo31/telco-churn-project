@@ -118,13 +118,25 @@ def test_default_compose_only_publishes_the_entry_point():
 
 def test_kubernetes_hardening_is_declared():
     network_policies = (PROJECT_ROOT / "k8s" / "networkpolicies.yaml").read_text()
-    assert network_policies.count("kind: NetworkPolicy") >= 5
+    assert network_policies.count("kind: NetworkPolicy") >= 7
+    assert "app: frontend" in network_policies
 
-    for manifest in ["k8s/fastapi.yaml", "k8s/springboot.yaml"]:
+    for manifest in ["k8s/fastapi.yaml", "k8s/springboot.yaml", "k8s/frontend.yaml"]:
         text = (PROJECT_ROOT / manifest).read_text()
         assert "readOnlyRootFilesystem: true" in text
         assert "seccompProfile" in text
         assert "automountServiceAccountToken: false" in text
+
+
+def test_kubernetes_images_are_pinned_and_frontend_is_deployed():
+    kustomization = (PROJECT_ROOT / "k8s" / "kustomization.yaml").read_text()
+    assert "frontend.yaml" in kustomization
+
+    for service in ["fastapi", "springboot", "frontend"]:
+        assert f"name: telco-churn/{service}" in kustomization
+
+    for manifest in (PROJECT_ROOT / "k8s").glob("*.yaml"):
+        assert ":latest" not in manifest.read_text(), manifest.name
 
 
 def test_terraform_no_longer_stores_a_database_password():

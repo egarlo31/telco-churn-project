@@ -378,7 +378,8 @@ Spring Boot needs PostgreSQL, `DB_PASSWORD` (or `POSTGRES_PASSWORD`) and
 
 Manifests live in `k8s/` and are validated against Kubernetes schemas
 (kubeconform). See `k8s/README.md`. Features: ConfigMap, Secret references,
-probes, resource limits, PostgreSQL StatefulSet + PVC, and default-deny
+probes, resource limits, PostgreSQL StatefulSet + PVC, the React/Nginx
+frontend, versioned image tags (no `:latest`) and default-deny
 NetworkPolicies. Deployment has **not** been verified on a live cluster.
 
 ## AWS deployment

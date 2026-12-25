@@ -39,7 +39,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: springboot
-          image: telco-churn/springboot:latest
+          # The tag is pinned in kustomization.yaml (images:).
+          image: telco-churn/springboot
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
