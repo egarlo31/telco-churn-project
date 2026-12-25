@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.telcochurn.app.config.MlServiceProperties;
 import com.telcochurn.app.dto.ml.MlPredictionRequest;
 import com.telcochurn.app.dto.ml.MlPredictionResponse;
+import com.telcochurn.app.exception.InvalidRequestException;
 import com.telcochurn.app.exception.MlServiceException;
 import com.telcochurn.app.exception.MlTimeoutException;
 import java.io.IOException;
@@ -128,6 +129,16 @@ class MlClientTest {
                 .isInstanceOf(MlServiceException.class)
                 .isNotInstanceOf(MlTimeoutException.class)
                 .hasMessageContaining("returned an error");
+    }
+
+    @Test
+    void predictMapsRejectedCustomerDataToInvalidRequest() {
+        responseStatus = 422;
+        responseBody = "{\"detail\":[]}";
+
+        assertThatThrownBy(() -> mlClient.predict(request()))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("Correct the customer");
     }
 
     @Test

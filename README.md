@@ -262,7 +262,14 @@ curl -u "$APP_AUTH_USERNAME:$APP_AUTH_PASSWORD" \
 
 Errors use a consistent body (`ApiError`), with `fieldErrors` for validation
 failures. Upstream inference failures map to **502** (unavailable, malformed
-response, upstream error) or **504** (connect/read timeout).
+response, upstream error) or **504** (connect/read timeout). If the model
+rejects stored attributes (customers saved under older rules), the API answers
+**400** and asks to correct the customer.
+
+Customer rules: `tenure` 0-100, charges up to 99,999,999.99, `customerId`
+without `/ \ ; %`, and add-ons consistent with their base service
+(`"No phone service"` / `"No internet service"` if and only if
+`phoneService` / `internetService` is `"No"`), as in the training data.
 
 ### FastAPI inference service (internal, port 8000)
 

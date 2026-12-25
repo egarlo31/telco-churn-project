@@ -3,11 +3,13 @@ package com.telcochurn.app.client;
 import com.telcochurn.app.config.MlServiceProperties;
 import com.telcochurn.app.dto.ml.MlPredictionRequest;
 import com.telcochurn.app.dto.ml.MlPredictionResponse;
+import com.telcochurn.app.exception.InvalidRequestException;
 import com.telcochurn.app.exception.MlServiceException;
 import com.telcochurn.app.exception.MlTimeoutException;
 import java.net.SocketTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -58,6 +60,13 @@ public class MlClient {
                     exception.getStatusCode().value(),
                     exception.getResponseBodyAsString()
             );
+            // The service is healthy but rejects the stored attributes, e.g.
+            // customers saved before the current validation rules existed.
+            if (exception.getStatusCode().value() == HttpStatus.UNPROCESSABLE_ENTITY.value()) {
+                throw new InvalidRequestException(
+                        "The model rejected the stored customer data. Correct the customer and retry."
+                );
+            }
             throw new MlServiceException("ML service returned an error.", exception);
         } catch (RestClientException exception) {
             // Timeouts can surface as a plain RestClientException while the
