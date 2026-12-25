@@ -43,4 +43,20 @@ describe('customerSchema', () => {
       false,
     )
   })
+
+  it.each([
+    ['tenure', 101],
+    ['monthlyCharges', 1e12],
+    ['totalCharges', 1e12],
+    ['customerId', 'a/b'],
+    ['customerId', 'a%b'],
+    ['customerId', '..'],
+    ['multipleLines', 'No phone service'],
+    ['streamingTv', 'No internet service'],
+    ['phoneService', 'No'],
+    ['internetService', 'No'],
+  ])('rejects %s = %s, which the API would reject', (field, value) => {
+    const customer = { ...emptyCustomer, customerId: 'C-001', [field]: value }
+    expect(customerSchema.safeParse(customer).success).toBe(false)
+  })
 })

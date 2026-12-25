@@ -1,7 +1,13 @@
-import type { FieldErrors, UseFormRegister } from 'react-hook-form'
+import type {
+  FieldErrors,
+  UseFormGetValues,
+  UseFormRegister,
+  UseFormSetValue,
+} from 'react-hook-form'
 import {
   CONTRACT,
   GENDER,
+  INTERNET_ADD_ONS,
   INTERNET_SERVICE,
   PAYMENT_METHOD,
   YES_NO,
@@ -15,6 +21,8 @@ import { inputClass } from '../lib/uiStyles'
 interface CustomerFieldsProps {
   register: UseFormRegister<CustomerFormValues>
   errors: FieldErrors<CustomerFormValues>
+  getValues: UseFormGetValues<CustomerFormValues>
+  setValue: UseFormSetValue<CustomerFormValues>
   lockCustomerId?: boolean
 }
 
@@ -34,8 +42,31 @@ function Options({ values }: { values: readonly string[] }) {
 export function CustomerFields({
   register,
   errors,
+  getValues,
+  setValue,
   lockCustomerId = false,
 }: CustomerFieldsProps) {
+  // Keep add-ons consistent with the base service so that switching a service
+  // on or off does not leave a combination the API rejects.
+  const options = { shouldDirty: true, shouldValidate: true } as const
+  const syncPhone = () => {
+    if (getValues('phoneService') === 'No') {
+      setValue('multipleLines', 'No phone service', options)
+    } else if (getValues('multipleLines') === 'No phone service') {
+      setValue('multipleLines', 'No', options)
+    }
+  }
+  const syncInternet = () => {
+    const absent = getValues('internetService') === 'No'
+    for (const field of INTERNET_ADD_ONS) {
+      if (absent) {
+        setValue(field, 'No internet service', options)
+      } else if (getValues(field) === 'No internet service') {
+        setValue(field, 'No', options)
+      }
+    }
+  }
+
   return (
     <>
       <fieldset className="space-y-4">
@@ -109,7 +140,7 @@ export function CustomerFields({
         <legend className="mb-2 text-sm font-semibold text-slate-200">Services</legend>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Phone service" htmlFor="phoneService" error={errors.phoneService?.message}>
-            <select id="phoneService" className={inputClass()} {...register('phoneService')}>
+            <select id="phoneService" className={inputClass()} {...register('phoneService', { onChange: syncPhone })}>
               <Options values={YES_NO} />
             </select>
           </Field>
@@ -121,7 +152,7 @@ export function CustomerFields({
           </Field>
 
           <Field label="Internet service" htmlFor="internetService" error={errors.internetService?.message}>
-            <select id="internetService" className={inputClass()} {...register('internetService')}>
+            <select id="internetService" className={inputClass()} {...register('internetService', { onChange: syncInternet })}>
               <Options values={INTERNET_SERVICE} />
             </select>
           </Field>
