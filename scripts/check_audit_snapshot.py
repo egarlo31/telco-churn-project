@@ -51,6 +51,7 @@ def main() -> int:
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
+        check=False,  # failures are inspected below
     )
 
     observed = {

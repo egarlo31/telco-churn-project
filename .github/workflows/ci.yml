@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Lint (historical audit snapshot excluded)
-        run: ruff check app tests database/scripts --exclude tests/audit
+        run: ruff check app tests database/scripts scripts --exclude tests/audit
       - name: Project tests
         run: pytest -q --ignore=tests/audit --ignore=tests/quality
       - name: Active remediation-state tests
