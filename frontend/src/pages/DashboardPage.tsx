@@ -21,7 +21,8 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
   useEffect(() => {
     let active = true
 
-    async function load() {
+    // Independent requests: each card fills as soon as its own data arrives.
+    async function loadHealth() {
       try {
         const value = await api.health()
         if (active) {
@@ -31,7 +32,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
       } catch {
         if (active) setHealth('error')
       }
+    }
 
+    async function loadCustomerCount() {
       try {
         const page = await api.listCustomers(0, 1)
         if (active) setCustomerCount(page.totalElements)
@@ -43,7 +46,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         }
         setError(caught instanceof Error ? caught.message : 'Could not load customers.')
       }
+    }
 
+    async function loadModel() {
       try {
         const info = await loadModelInfo()
         if (active) setModelInfo(info)
@@ -54,7 +59,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
       }
     }
 
-    void load()
+    void loadHealth()
+    void loadCustomerCount()
+    void loadModel()
     return () => {
       active = false
     }

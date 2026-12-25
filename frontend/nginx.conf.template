@@ -10,6 +10,12 @@ server {
     add_header Referrer-Policy "no-referrer" always;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'" always;
 
+    # The bundle shrinks to about a third. Images and fonts are already compressed.
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
     # Rendered by the image entrypoint (envsubst) at container start:
     #   API_UPSTREAM          where /api/ is proxied (default http://springboot:8080)
     #   NGINX_LOCAL_RESOLVERS nameservers from /etc/resolv.conf (set by the
@@ -40,17 +46,25 @@ server {
         proxy_read_timeout 35s;
     }
 
-    # Read-only model artifacts baked into the image.
+    # Read-only model artifacts baked into the image. Revalidated because they
+    # change with every release under the same name.
     location /model-info/ {
+        expires -1;
         try_files $uri =404;
     }
 
+    # File names contain a content hash, so they can be cached for a year.
+    # `expires` is used because an add_header here would drop the security
+    # headers inherited from the server block.
     location /assets/ {
+        expires 1y;
         try_files $uri =404;
     }
 
-    # Single-page application fallback.
+    # Single-page application fallback. index.html must be revalidated or
+    # browsers would keep asking for the assets of an old release.
     location / {
+        expires -1;
         try_files $uri /index.html;
     }
 }
