@@ -80,6 +80,12 @@ spec:
             # nginx-unprivileged keeps its pid file and temp paths in /tmp.
             - name: tmp
               mountPath: /tmp
+            # The entrypoint renders the Nginx config from a template at
+            # start, so conf.d must be writable.
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
       volumes:
         - name: tmp
+          emptyDir: {}
+        - name: nginx-conf
           emptyDir: {}
