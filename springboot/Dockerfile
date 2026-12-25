@@ -25,9 +25,9 @@ RUN apk add --no-cache curl \
 
 WORKDIR /app
 
-COPY --from=build /workspace/springboot/target/telco-churn-api-*.jar app.jar
+# --chown avoids a `chown -R` layer that would store the JAR twice.
+COPY --from=build --chown=app:app /workspace/springboot/target/telco-churn-api-*.jar app.jar
 
-RUN chown -R app:app /app
 USER 10002:10002
 
 EXPOSE 8080

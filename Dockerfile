@@ -18,10 +18,10 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
-COPY artifacts ./artifacts
+# --chown avoids a `chown -R` layer that would store every file twice.
+COPY --chown=app:app app ./app
+COPY --chown=app:app artifacts ./artifacts
 
-RUN chown -R app:app /workspace
 USER 10001:10001
 
 EXPOSE 8000
