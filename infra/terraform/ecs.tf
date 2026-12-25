@@ -28,6 +28,21 @@ resource "aws_service_discovery_service" "fastapi" {
   }
 }
 
+resource "aws_service_discovery_service" "springboot" {
+  name = "springboot"
+
+  dns_config {
+    namespace_id = aws_service_discovery_private_dns_namespace.main.id
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+
+    routing_policy = "MULTIVALUE"
+  }
+}
+
 resource "aws_ecs_task_definition" "fastapi" {
   family                   = "${local.name_prefix}-fastapi"
   requires_compatibilities = ["FARGATE"]
@@ -134,6 +149,51 @@ resource "aws_ecs_task_definition" "springboot" {
   ])
 }
 
+resource "aws_ecs_task_definition" "frontend" {
+  family                   = "${local.name_prefix}-frontend"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = var.frontend_cpu
+  memory                   = var.frontend_memory
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "frontend"
+      image     = "${aws_ecr_repository.frontend.repository_url}:${var.frontend_image_tag}"
+      essential = true
+      portMappings = [
+        {
+          containerPort = 8080
+          protocol      = "tcp"
+        }
+      ]
+      environment = [
+        # The ALB already routes /api/* to Spring Boot; this is the fallback
+        # upstream Nginx uses if a request reaches it directly. Resolved at
+        # request time through Cloud Map.
+        { name = "API_UPSTREAM", value = "http://springboot.telco.local:8080" }
+      ]
+      healthCheck = {
+        command     = ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.frontend.name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "frontend"
+        }
+      }
+    }
+  ])
+}
+
 resource "aws_ecs_service" "fastapi" {
   name            = "${local.name_prefix}-fastapi"
   cluster         = aws_ecs_cluster.main.id
@@ -170,6 +230,10 @@ resource "aws_ecs_service" "springboot" {
     assign_public_ip = true
   }
 
+  service_registries {
+    registry_arn = aws_service_discovery_service.springboot.arn
+  }
+
   load_balancer {
     target_group_arn = aws_lb_target_group.springboot.arn
     container_name   = "springboot"
@@ -188,5 +252,38 @@ resource "aws_ecs_service" "springboot" {
     aws_lb_listener.http_forward,
     aws_lb_listener.http_redirect,
     aws_ecs_service.fastapi,
+  ]
+}
+
+resource "aws_ecs_service" "frontend" {
+  name            = "${local.name_prefix}-frontend"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.frontend.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.public[*].id
+    security_groups  = [aws_security_group.ecs.id]
+    assign_public_ip = true
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.frontend.arn
+    container_name   = "frontend"
+    container_port   = 8080
+  }
+
+  health_check_grace_period_seconds = 60
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  depends_on = [
+    aws_lb_listener.https,
+    aws_lb_listener.http_forward,
+    aws_lb_listener.http_redirect,
   ]
 }

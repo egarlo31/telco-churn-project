@@ -2,8 +2,8 @@ output "aws_region" {
   value = var.aws_region
 }
 
-output "api_url" {
-  description = "Public entry point (HTTPS when a certificate is configured)."
+output "app_url" {
+  description = "Public entry point: web app at /, API at /api/* (HTTPS when a certificate is configured)."
   value = (
     var.acm_certificate_arn == null
     ? "http://${aws_lb.main.dns_name}"
@@ -12,7 +12,7 @@ output "api_url" {
 }
 
 output "alb_dns_name" {
-  description = "Public entry point of the Spring Boot API."
+  description = "DNS name of the load balancer."
   value       = aws_lb.main.dns_name
 }
 
@@ -22,6 +22,10 @@ output "fastapi_ecr_url" {
 
 output "springboot_ecr_url" {
   value = aws_ecr_repository.springboot.repository_url
+}
+
+output "frontend_ecr_url" {
+  value = aws_ecr_repository.frontend.repository_url
 }
 
 output "ecs_cluster_name" {
@@ -48,4 +52,8 @@ output "fastapi_service_name" {
 
 output "springboot_service_name" {
   value = aws_ecs_service.springboot.name
+}
+
+output "frontend_service_name" {
+  value = aws_ecs_service.frontend.name
 }

@@ -7,13 +7,19 @@ Internet
    |
    v
 ALB (public subnets, HTTP or HTTPS)
+   |-- /api/*  -->  ECS Fargate: Spring Boot --(Cloud Map: fastapi.telco.local)--> ECS Fargate: FastAPI
+   |                     |
+   |                     v
+   |               RDS PostgreSQL (private subnets)
    |
-   v
-ECS Fargate: Spring Boot  --(Cloud Map DNS: fastapi.telco.local)-->  ECS Fargate: FastAPI
-   |
-   v
-RDS PostgreSQL (private subnets)
+   `-- /*      -->  ECS Fargate: frontend (React SPA on Nginx, incl. /model-info/)
 ```
+
+The ALB sends `/api/*` straight to Spring Boot and everything else to the
+frontend. Nginx still has an `/api/` proxy as a fallback; its upstream is the
+`API_UPSTREAM` environment variable (`http://springboot:8080` in Compose and
+Kubernetes, `http://springboot.telco.local:8080` on ECS through Cloud Map) and
+is resolved per request, so the container starts even if the API is not up yet.
 
 - **No NAT gateway**: Fargate tasks run in public subnets with public IPs and
   restricted security groups; RDS stays private. This saves roughly
@@ -34,11 +40,11 @@ current numbers.
 | Resource | Development estimate |
 |---|---|
 | ALB | ~$16 / month + LCU usage |
-| 2 Fargate tasks (0.25 vCPU, 0.5 GiB) | ~$9 / month |
+| 3 Fargate tasks (0.25 vCPU, 0.5 GiB) | ~$13 / month |
 | RDS db.t4g.micro (single-AZ) | ~$12-15 / month |
 | RDS 20 GiB gp3 | ~$2-3 / month |
 | ECR, CloudWatch, Secrets Manager, Cloud Map | ~$3-5 / month |
-| **Total (dev)** | **~$45-50 / month** |
+| **Total (dev)** | **~$50-55 / month** |
 
 The production profile (multi-AZ `db.t4g.small`, longer log/backup retention,
 Container Insights) is substantially more expensive. There is no AWS cost
@@ -90,9 +96,57 @@ bucket name if your organization treats account identifiers as sensitive.
   Then set `app_auth_password_secret_arn` in `terraform.tfvars`.
   The API username is `app_auth_username` (default `telco`).
 
+## Budget alert
+
+Set `budget_alert_email` (and optionally `monthly_budget_usd`, default 60) to
+create an AWS Budgets alert: an email at 80 % of the budget (actual) and at
+100 % (forecast). The deploying identity needs `budgets:*`. The budget belongs
+to the stack, so `make destroy-aws` removes it as well: check the Billing
+console after destroying.
+
+## Database password rotation
+
+RDS rotates the managed master password automatically (every 7 days by
+default). ECS injects the secret only when a container starts, so after a
+rotation new database connections fail until Spring Boot is redeployed.
+`db_password_rotation_days` (default 90) stretches the interval; redeploy
+after every rotation:
+
+```bash
+aws ecs update-service --cluster <cluster> --service <springboot-service> --force-new-deployment
+```
+
+(`make deploy-aws` prints the exact command with your names.) A way to learn
+more is an EventBridge rule on the rotation event that triggers that
+redeployment automatically. The custom schedule on an RDS-managed secret has
+not been applied to a real account; if AWS rejects it, delete
+`aws_secretsmanager_secret_rotation.db_master` and keep the manual redeploy.
+
+## Image tags
+
+Only one versioned tag is published, and the same value is passed to
+Terraform as `fastapi_image_tag`, `springboot_image_tag` and
+`frontend_image_tag` (they have no defaults and are not set in tfvars):
+
+```bash
+IMAGE_TAG=v1.0.0 make deploy-aws   # explicit release tag
+make deploy-aws                    # git describe; the working tree must be clean
+```
+
+`latest` is never pushed or accepted, so immutable ECR repositories
+(production profile) work and re-running the deployment skips images that
+already exist.
+
 ## HTTPS
 
-The ALB serves HTTP unless an ACM certificate ARN is supplied:
+The ALB serves HTTP unless an ACM certificate ARN is supplied. Over plain HTTP
+HTTP Basic sends the username and password in clear text, so Terraform
+**refuses** `allowed_ingress_cidr = "0.0.0.0/0"` without a certificate (set
+your own `x.x.x.x/32`, or `allow_insecure_open_http = true` knowing only
+throwaway credentials are used). A free ACM certificate needs your own domain.
+Without a domain, putting CloudFront in front would give the browser HTTPS on
+its own address, but the CloudFront-to-ALB hop would still be HTTP; that is not
+implemented here.
 
 ```hcl
 acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
@@ -128,19 +182,23 @@ terraform init
 terraform validate
 ```
 
-The repository Makefile wraps the workflow and requires approval before
-applying:
+The repository Makefile wraps the workflow. Every plan is shown in full and
+needs an explicit `apply` / `destroy`:
 
 ```bash
-make deploy-aws   # shows the plan, then requires explicit confirmation
-make destroy-aws  # shows the destroy plan, then requires explicit confirmation
+make deploy-aws   # step 1: ECR repositories -> push images; step 2: everything else
+make destroy-aws  # works with local and S3 state (reads `terraform state list`)
 ```
+
+The two-step deployment guarantees the images exist before ECS starts any
+service. `destroy-aws` no longer needs a local `terraform.tfstate`: after
+`terraform init` it asks the (remote) state whether anything exists.
 
 ## Security groups
 
 - ALB: 80/443 from `allowed_ingress_cidr`; egress to ECS on 8080 only.
-- ECS tasks: 8080 from the ALB, 8000 from other tasks; egress for image pulls,
-  logs, Secrets Manager and RDS.
+- ECS tasks: 8080 from the ALB and from other tasks (frontend to Spring Boot),
+  8000 from other tasks; egress for image pulls, logs, Secrets Manager and RDS.
 - RDS: 5432 from ECS tasks only; no egress.
 
 ## Notes and limitations
@@ -148,7 +206,8 @@ make destroy-aws  # shows the destroy plan, then requires explicit confirmation
 - ECS tasks have public IPs (no NAT gateway). Inbound access is limited by
   security groups, but this is a cost/security trade-off to review.
 - No WAF, no VPC flow logs, no ALB access logs.
-- The ALB listener is HTTP-only unless a certificate is provided.
+- The ALB listener is HTTP-only unless a certificate is provided; see HTTPS.
+- `/actuator/*` is not routed through the ALB (only `/api/*` and the SPA).
 - No AWS resources are created by CI. The GitHub Actions workflow only runs
   `terraform fmt -check` and `terraform validate`.
 - Nothing in this directory has been applied to a real AWS account in this

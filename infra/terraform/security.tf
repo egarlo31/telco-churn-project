@@ -1,6 +1,6 @@
 resource "aws_security_group" "alb" {
   name        = "${local.name_prefix}-alb-sg"
-  description = "Public ingress to the Spring Boot API through the ALB."
+  description = "Public ingress to the web app and API through the ALB."
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -20,7 +20,7 @@ resource "aws_security_group" "alb" {
   }
 
   egress {
-    description = "Forward traffic to the Spring Boot tasks"
+    description = "Forward traffic to the frontend and Spring Boot tasks"
     from_port   = 8080
     to_port     = 8080
     protocol    = "tcp"
@@ -34,11 +34,19 @@ resource "aws_security_group" "ecs" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description     = "Spring Boot from the ALB"
+    description     = "Frontend and Spring Boot from the ALB"
     from_port       = 8080
     to_port         = 8080
     protocol        = "tcp"
     security_groups = [aws_security_group.alb.id]
+  }
+
+  ingress {
+    description = "Spring Boot from the frontend tasks (Nginx fallback proxy)"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    self        = true
   }
 
   ingress {

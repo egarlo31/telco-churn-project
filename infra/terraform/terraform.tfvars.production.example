@@ -27,5 +27,11 @@ ecr_image_tag_mutability  = "IMMUTABLE"
 enable_container_insights = true
 log_retention_days        = 30
 
-fastapi_image_tag    = "v1.0.0"
-springboot_image_tag = "v1.0.0"
+# Image tags are not set here: scripts/deploy-aws.sh publishes ONE immutable,
+# versioned tag for all three images and passes it to Terraform. Release with
+#   IMAGE_TAG=v1.0.0 make deploy-aws
+# (or tag the commit and let the script use `git describe`).
+
+budget_alert_email        = "you@example.com" # REPLACE
+monthly_budget_usd        = 150
+db_password_rotation_days = 90
