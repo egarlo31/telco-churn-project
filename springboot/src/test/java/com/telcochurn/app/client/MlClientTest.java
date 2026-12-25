@@ -178,4 +178,37 @@ class MlClientTest {
                 .isInstanceOf(MlServiceException.class)
                 .hasMessageContaining("incomplete");
     }
+
+    @Test
+    void predictRejectsResponseWithoutChurnPrediction() {
+        responseBody = """
+                {
+                  "request_id": "ml-1",
+                  "churn_probability": 0.8234,
+                  "decision_threshold": 0.39,
+                  "model_version": "lightgbm-tuned-v1"
+                }
+                """;
+
+        assertThatThrownBy(() -> mlClient.predict(request()))
+                .isInstanceOf(MlServiceException.class)
+                .hasMessageContaining("incomplete");
+    }
+
+    @Test
+    void predictRejectsNullChurnPrediction() {
+        responseBody = """
+                {
+                  "request_id": "ml-1",
+                  "churn_probability": 0.8234,
+                  "churn_prediction": null,
+                  "decision_threshold": 0.39,
+                  "model_version": "lightgbm-tuned-v1"
+                }
+                """;
+
+        assertThatThrownBy(() -> mlClient.predict(request()))
+                .isInstanceOf(MlServiceException.class)
+                .hasMessageContaining("incomplete");
+    }
 }

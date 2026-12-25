@@ -72,6 +72,7 @@ public class MlClient {
 
         if (response == null
                 || response.churnProbability() == null
+                || response.churnPrediction() == null
                 || response.decisionThreshold() == null
                 || response.modelVersion() == null) {
             throw new MlServiceException("ML service returned an incomplete response.", null);

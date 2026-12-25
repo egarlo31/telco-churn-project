@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 public record MlPredictionResponse(
         @JsonProperty("request_id") String requestId,
         @JsonProperty("churn_probability") BigDecimal churnProbability,
-        @JsonProperty("churn_prediction") boolean churnPrediction,
+        @JsonProperty("churn_prediction") Boolean churnPrediction,
         @JsonProperty("decision_threshold") BigDecimal decisionThreshold,
         @JsonProperty("model_version") String modelVersion
 ) {
