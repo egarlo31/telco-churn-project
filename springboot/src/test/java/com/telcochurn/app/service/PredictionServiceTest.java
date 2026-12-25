@@ -3,6 +3,7 @@ package com.telcochurn.app.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,8 +13,6 @@ import com.telcochurn.app.dto.PredictionRequestDto;
 import com.telcochurn.app.dto.PredictionResponseDto;
 import com.telcochurn.app.dto.ml.MlPredictionResponse;
 import com.telcochurn.app.entity.Customer;
-import com.telcochurn.app.entity.Prediction;
-import com.telcochurn.app.entity.PredictionRequest;
 import com.telcochurn.app.exception.MlServiceException;
 import com.telcochurn.app.exception.ResourceNotFoundException;
 import com.telcochurn.app.repository.PredictionRepository;
@@ -22,10 +21,11 @@ import com.telcochurn.app.support.TestCustomers;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.annotation.Transactional;
 
 @ExtendWith(MockitoExtension.class)
 class PredictionServiceTest {
@@ -35,6 +35,9 @@ class PredictionServiceTest {
 
     @Mock
     private MlClient mlClient;
+
+    @Mock
+    private PredictionRecorder predictionRecorder;
 
     @Mock
     private PredictionRequestRepository predictionRequestRepository;
@@ -56,30 +59,33 @@ class PredictionServiceTest {
     }
 
     @Test
-    void predictCallsMlAndPersistsBothEntities() {
+    void predictCallsMlThenDelegatesPersistenceToRecorder() {
         Customer customer = TestCustomers.validCustomer();
+        MlPredictionResponse ml = mlResponse();
+        PredictionResponseDto expected = new PredictionResponseDto(
+                1L, 2L, TestCustomers.CUSTOMER_ID, new BigDecimal("0.7894"), true,
+                new BigDecimal("0.3900"), "lightgbm-tuned-v1", null
+        );
         when(customerService.getEntity(TestCustomers.CUSTOMER_ID)).thenReturn(customer);
-        when(mlClient.predict(any())).thenReturn(mlResponse());
-        when(predictionRequestRepository.save(any(PredictionRequest.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-        when(predictionRepository.save(any(Prediction.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(mlClient.predict(any())).thenReturn(ml);
+        when(predictionRecorder.record(customer, ml)).thenReturn(expected);
 
         PredictionResponseDto response = predictionService.predict(
                 new PredictionRequestDto(TestCustomers.CUSTOMER_ID, null)
         );
 
-        assertThat(response.customerId()).isEqualTo(TestCustomers.CUSTOMER_ID);
-        assertThat(response.churnProbability()).isEqualByComparingTo("0.7894");
-        assertThat(response.churnProbability().scale()).isEqualTo(4);
-        assertThat(response.churnPrediction()).isTrue();
-        assertThat(response.decisionThreshold()).isEqualByComparingTo("0.3900");
-        assertThat(response.modelVersion()).isEqualTo("lightgbm-tuned-v1");
+        assertThat(response).isSameAs(expected);
+        InOrder order = inOrder(mlClient, predictionRecorder);
+        order.verify(mlClient).predict(any());
+        order.verify(predictionRecorder).record(customer, ml);
+    }
 
-        ArgumentCaptor<Prediction> predictionCaptor = ArgumentCaptor.forClass(Prediction.class);
-        verify(predictionRepository).save(predictionCaptor.capture());
-        assertThat(predictionCaptor.getValue().getChurnPrediction()).isEqualTo("Yes");
-        assertThat(predictionCaptor.getValue().getMlRequestId()).isEqualTo("ml-request-1");
+    @Test
+    void predictIsNotTransactional() throws NoSuchMethodException {
+        // The ML call must not hold a database connection open.
+        assertThat(PredictionService.class.getMethod("predict", PredictionRequestDto.class)
+                .isAnnotationPresent(Transactional.class)).isFalse();
+        assertThat(PredictionService.class.isAnnotationPresent(Transactional.class)).isFalse();
     }
 
     @Test
@@ -92,8 +98,7 @@ class PredictionServiceTest {
                 predictionService.predict(new PredictionRequestDto(TestCustomers.CUSTOMER_ID, null))
         ).isInstanceOf(MlServiceException.class);
 
-        verify(predictionRequestRepository, never()).save(any());
-        verify(predictionRepository, never()).save(any());
+        verify(predictionRecorder, never()).record(any(), any());
     }
 
     @Test
