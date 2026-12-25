@@ -18,10 +18,13 @@ import com.telcochurn.app.exception.DuplicateResourceException;
 import com.telcochurn.app.exception.ResourceNotFoundException;
 import com.telcochurn.app.service.CustomerService;
 import com.telcochurn.app.support.TestCustomers;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.data.util.TypeInformation;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -133,5 +136,16 @@ class CustomerControllerTest {
 
         mockMvc.perform(delete("/api/customers/{id}", "MISSING"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownSortPropertyReturns400() throws Exception {
+        when(customerService.list(any())).thenThrow(new PropertyReferenceException(
+                "campoInexistente", TypeInformation.of(CustomerResponse.class), List.of()));
+
+        mockMvc.perform(get("/api/customers").param("sort", "campoInexistente"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Unknown property 'campoInexistente' in sort or filter."));
     }
 }
