@@ -44,9 +44,15 @@ variable "private_subnet_cidrs" {
 }
 
 variable "allowed_ingress_cidr" {
-  description = "CIDR allowed to reach the ALB. Restrict this in real deployments."
+  description = "CIDR allowed to reach the ALB. Use your own IP (x.x.x.x/32); 0.0.0.0/0 is rejected over plain HTTP unless allow_insecure_open_http is set."
   type        = string
   default     = "0.0.0.0/0"
+}
+
+variable "allow_insecure_open_http" {
+  description = "Acknowledge serving HTTP Basic credentials in clear text to 0.0.0.0/0 (no certificate). Throwaway test credentials only."
+  type        = bool
+  default     = false
 }
 
 variable "acm_certificate_arn" {
@@ -126,16 +132,22 @@ variable "enable_container_insights" {
   default     = false
 }
 
+# Image tags have no default: scripts/deploy-aws.sh builds, pushes and passes
+# the same versioned tag to all three variables. Floating tags such as
+# "latest" are never published.
 variable "fastapi_image_tag" {
-  description = "ECR tag for the FastAPI image."
+  description = "Versioned ECR tag for the FastAPI image."
   type        = string
-  default     = "latest"
 }
 
 variable "springboot_image_tag" {
-  description = "ECR tag for the Spring Boot image."
+  description = "Versioned ECR tag for the Spring Boot image."
   type        = string
-  default     = "latest"
+}
+
+variable "frontend_image_tag" {
+  description = "Versioned ECR tag for the frontend (React/Nginx) image."
+  type        = string
 }
 
 variable "fastapi_cpu" {
@@ -160,6 +172,41 @@ variable "springboot_memory" {
   description = "Fargate memory (MiB) for Spring Boot."
   type        = number
   default     = 512
+}
+
+variable "frontend_cpu" {
+  description = "Fargate CPU units for the frontend."
+  type        = number
+  default     = 256
+}
+
+variable "frontend_memory" {
+  description = "Fargate memory (MiB) for the frontend."
+  type        = number
+  default     = 512
+}
+
+variable "db_password_rotation_days" {
+  description = "Days between automatic rotations of the RDS master password. ECS reads the secret only at container start, so every rotation requires a new Spring Boot deployment."
+  type        = number
+  default     = 90
+
+  validation {
+    condition     = var.db_password_rotation_days >= 1 && var.db_password_rotation_days <= 1000
+    error_message = "db_password_rotation_days must be between 1 and 1000."
+  }
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly cost budget in USD used by the AWS Budgets alert."
+  type        = number
+  default     = 60
+}
+
+variable "budget_alert_email" {
+  description = "Email that receives AWS Budgets alerts (80% actual, 100% forecast). Strongly recommended; no budget is created when null."
+  type        = string
+  default     = null
 }
 
 variable "log_retention_days" {

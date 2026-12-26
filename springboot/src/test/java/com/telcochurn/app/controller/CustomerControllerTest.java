@@ -12,19 +12,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.telcochurn.app.dto.CustomerRequest;
 import com.telcochurn.app.dto.CustomerResponse;
 import com.telcochurn.app.exception.DuplicateResourceException;
 import com.telcochurn.app.exception.ResourceNotFoundException;
 import com.telcochurn.app.service.CustomerService;
 import com.telcochurn.app.support.TestCustomers;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.data.util.TypeInformation;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @AutoConfigureMockMvc(addFilters = false) // authentication is covered by SecurityIntegrationTest
 @WebMvcTest(CustomerController.class)
@@ -61,6 +68,19 @@ class CustomerControllerTest {
                         .content(objectMapper.writeValueAsString(TestCustomers.validRequest())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.customerId").value(TestCustomers.CUSTOMER_ID));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"70.705, 400", "70.7, 201", "70.70, 201", "99999999.99, 201"})
+    void chargesAcceptAtMostTwoDecimals(String amount, int expected) throws Exception {
+        when(customerService.create(any())).thenReturn(response());
+        ObjectNode body = objectMapper.valueToTree(TestCustomers.validRequest());
+        body.put("monthlyCharges", new java.math.BigDecimal(amount));
+
+        mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.toString()))
+                .andExpect(status().is(expected));
     }
 
     @Test
@@ -133,5 +153,99 @@ class CustomerControllerTest {
 
         mockMvc.perform(delete("/api/customers/{id}", "MISSING"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownSortPropertyReturns400() throws Exception {
+        when(customerService.list(any())).thenThrow(new PropertyReferenceException(
+                "campoInexistente", TypeInformation.of(CustomerResponse.class), List.of()));
+
+        mockMvc.perform(get("/api/customers").param("sort", "campoInexistente"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Unknown property 'campoInexistente' in sort or filter."));
+    }
+
+    private ResultActions postWith(String... overrides)
+            throws Exception {
+        ObjectNode body = objectMapper.valueToTree(TestCustomers.validRequest());
+        for (int i = 0; i < overrides.length; i += 2) {
+            body.put(overrides[i], overrides[i + 1]);
+        }
+        return mockMvc.perform(post("/api/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(body)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "tenure, 101",
+            "monthlyCharges, 100000000",
+            "totalCharges, 1000000000000",
+            "customerId, a/b",
+            "customerId, a\\b",
+            "customerId, a;b",
+            "customerId, a%b",
+            "customerId, ..",
+            "multipleLines, No phone service",
+            "onlineSecurity, No internet service",
+            "streamingMovies, No internet service"
+    })
+    void createRejectsValuesThatCannotBeUsedLater(String field, String value) throws Exception {
+        postWith(field, value)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors." + field).exists());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "tenure, 100",
+            "totalCharges, 99999999.99",
+            "customerId, 7590-VHVEG",
+            "customerId, José Pérez.1"
+    })
+    void createAcceptsBoundaryValues(String field, String value) throws Exception {
+        when(customerService.create(any())).thenReturn(response());
+        postWith(field, value).andExpect(status().isCreated());
+    }
+
+    @Test
+    void createReportsEveryAddOnWhenServicesAreAbsent() throws Exception {
+        postWith("phoneService", "No", "internetService", "No")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.length()").value(7))
+                .andExpect(jsonPath("$.fieldErrors.multipleLines")
+                        .value("must be 'No phone service' when phoneService is 'No'"));
+    }
+
+    @Test
+    void createAcceptsCustomerWithoutServices() throws Exception {
+        when(customerService.create(any())).thenReturn(response());
+        String none = "No internet service";
+        postWith("phoneService", "No", "multipleLines", "No phone service",
+                "internetService", "No", "onlineSecurity", none, "onlineBackup", none,
+                "deviceProtection", none, "techSupport", none, "streamingTv", none,
+                "streamingMovies", none)
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void errorsAreJsonEvenWhenClientDoesNotAcceptJson() throws Exception {
+        when(customerService.get("MISSING"))
+                .thenThrow(new ResourceNotFoundException("Customer not found: MISSING"));
+
+        mockMvc.perform(get("/api/customers/{id}", "MISSING").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void unsupportedAcceptHeaderReturns406() throws Exception {
+        when(customerService.get(TestCustomers.CUSTOMER_ID)).thenReturn(response());
+
+        mockMvc.perform(get("/api/customers/{id}", TestCustomers.CUSTOMER_ID)
+                        .accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(jsonPath("$.status").value(406));
     }
 }

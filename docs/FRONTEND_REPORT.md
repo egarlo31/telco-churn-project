@@ -41,7 +41,7 @@ Nginx (frontend, 127.0.0.1:3000)
                      FastAPI:8000 -> PostgreSQL
 ```
 
-- `frontend/nginx.conf` proxies `/api/` to `springboot:8080`, explicitly
+- `frontend/nginx.conf.template` (rendered at start; upstream from `API_UPSTREAM`, default `springboot:8080`) proxies `/api/`, explicitly
   forwarding `Authorization`, and adds a strict CSP plus
   nosniff / DENY / no-referrer headers.
 - Only the frontend (3000) and Spring Boot (8080) are published, both bound to

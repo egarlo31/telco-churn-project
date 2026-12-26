@@ -36,6 +36,7 @@ data "aws_iam_policy_document" "execution_extra" {
     resources = [
       "${aws_cloudwatch_log_group.fastapi.arn}:*",
       "${aws_cloudwatch_log_group.springboot.arn}:*",
+      "${aws_cloudwatch_log_group.frontend.arn}:*",
     ]
   }
 }

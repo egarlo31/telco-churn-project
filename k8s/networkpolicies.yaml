@@ -121,3 +121,42 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+---
+# The SPA is the browser entry point (NodePort). Kubelet probes also target
+# port 8080, so ingress on that port cannot be restricted by pod selector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-ingress
+  namespace: telco-churn
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+---
+# Nginx proxies /api/ to Spring Boot and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-egress
+  namespace: telco-churn
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: springboot
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -1,0 +1,70 @@
+server {
+    listen 8080;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'" always;
+
+    # The bundle shrinks to about a third. Images and fonts are already compressed.
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Rendered by the image entrypoint (envsubst) at container start:
+    #   API_UPSTREAM          where /api/ is proxied (default http://springboot:8080)
+    #   NGINX_LOCAL_RESOLVERS nameservers from /etc/resolv.conf (set by the
+    #                         entrypoint because NGINX_ENTRYPOINT_LOCAL_RESOLVERS is on)
+    # The upstream is resolved per request, so the container starts even when
+    # the API is not up yet (ECS, Kubernetes).
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    # Reverse proxy to Spring Boot. Authorization is forwarded explicitly so
+    # HTTP Basic credentials survive the hop. On AWS the ALB routes /api/*
+    # to Spring Boot directly and this location is only a fallback.
+    location /api/ {
+        set $api_upstream ${API_UPSTREAM};
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization $http_authorization;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 35s;
+    }
+
+    # Read-only model artifacts baked into the image. Revalidated because they
+    # change with every release under the same name.
+    location /model-info/ {
+        expires -1;
+        try_files $uri =404;
+    }
+
+    # File names contain a content hash, so they can be cached for a year.
+    # `expires` is used because an add_header here would drop the security
+    # headers inherited from the server block.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # Single-page application fallback. index.html must be revalidated or
+    # browsers would keep asking for the assets of an old release.
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

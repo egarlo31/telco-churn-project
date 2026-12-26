@@ -66,6 +66,20 @@ describe('PredictPage - existing customer', () => {
     expect(api.updateCustomer).not.toHaveBeenCalled()
   })
 
+  it('keeps add-ons consistent when a base service changes', async () => {
+    const api = createMockApi({ getCustomer: vi.fn().mockResolvedValue(sampleCustomer) })
+    const user = await loadSampleCustomer(api)
+
+    await user.selectOptions(screen.getByLabelText('Phone service'), 'No')
+    await user.selectOptions(screen.getByLabelText('Internet service'), 'No')
+    expect(screen.getByLabelText('Multiple lines')).toHaveValue('No phone service')
+    expect(screen.getByLabelText('Online security')).toHaveValue('No internet service')
+    expect(screen.getByLabelText('Streaming movies')).toHaveValue('No internet service')
+
+    await user.selectOptions(screen.getByLabelText('Internet service'), 'DSL')
+    expect(screen.getByLabelText('Online security')).toHaveValue('No')
+  })
+
   it('requests a real prediction without modifying the customer', async () => {
     const api = createMockApi({
       getCustomer: vi.fn().mockResolvedValue(sampleCustomer),

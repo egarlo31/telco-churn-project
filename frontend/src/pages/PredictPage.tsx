@@ -52,6 +52,8 @@ export function PredictPage({
     handleSubmit,
     reset,
     setError,
+    getValues,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<CustomerFormValues>({
     resolver: zodResolver(customerSchema),
@@ -367,6 +369,8 @@ export function PredictPage({
               <CustomerFields
                 register={register}
                 errors={errors}
+                getValues={getValues}
+                setValue={setValue}
                 lockCustomerId={mode === 'existing'}
               />
 

@@ -33,6 +33,8 @@ export function CustomerForm({
     register,
     handleSubmit,
     setError,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<CustomerFormValues>({
     resolver: zodResolver(customerSchema),
@@ -54,6 +56,8 @@ export function CustomerForm({
       <CustomerFields
         register={register}
         errors={errors}
+        getValues={getValues}
+        setValue={setValue}
         lockCustomerId={Boolean(initial)}
       />
 

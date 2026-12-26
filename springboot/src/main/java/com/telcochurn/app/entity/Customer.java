@@ -3,12 +3,16 @@ package com.telcochurn.app.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.math.BigDecimal;
+import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "customers")
-public class Customer {
+public class Customer implements Persistable<String> {
 
     @Id
     @Column(name = "customer_id", nullable = false, length = 50)
@@ -74,7 +78,32 @@ public class Customer {
     @Column(name = "churn", length = 3)
     private String churn;
 
+    /**
+     * The ID is assigned by the client, so Spring Data cannot tell a new row
+     * from an existing one. Without this flag {@code save} runs a merge: one
+     * extra SELECT per insert, and a customer created concurrently would be
+     * silently overwritten instead of failing on the primary key.
+     */
+    @Transient
+    private boolean stored;
+
     public Customer() {
+    }
+
+    @Override
+    public String getId() {
+        return customerId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return !stored;
+    }
+
+    @PostLoad
+    @PostPersist
+    void markStored() {
+        this.stored = true;
     }
 
     public String getCustomerId() {

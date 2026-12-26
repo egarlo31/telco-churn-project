@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { CustomersPage } from '../src/pages/CustomersPage'
-import { createMockApi, sampleCustomer } from './helpers/mockApi'
+import { createMockApi, emptyPage, sampleCustomer } from './helpers/mockApi'
 
 describe('CustomersPage', () => {
   it('offers a Predict action per row that preloads the customer', async () => {
@@ -30,5 +30,27 @@ describe('CustomersPage', () => {
 
     expect(row).toBeInTheDocument()
     expect(onPredict).toHaveBeenCalledWith(sampleCustomer.customerId)
+  })
+
+  it('shows the data of the customer being edited when switching rows', async () => {
+    const other = { ...sampleCustomer, customerId: 'CUST-002', tenure: 7 }
+    const api = createMockApi({
+      listCustomers: vi.fn().mockResolvedValue({
+        ...emptyPage(),
+        content: [sampleCustomer, other],
+        totalElements: 2,
+        totalPages: 1,
+      }),
+    })
+    render(<CustomersPage api={api} onUnauthorized={vi.fn()} onPredict={vi.fn()} />)
+
+    const user = userEvent.setup()
+    const editButtons = await screen.findAllByRole('button', { name: 'Edit' })
+    await user.click(editButtons[0])
+    expect(screen.getByLabelText('Customer ID')).toHaveValue('CUST-001')
+    await user.click(editButtons[1])
+
+    expect(screen.getByLabelText('Customer ID')).toHaveValue('CUST-002')
+    expect(screen.getByLabelText('Tenure (months)')).toHaveValue(7)
   })
 })

@@ -2,7 +2,7 @@
 # Execute notebooks in place to verify they run from a clean kernel.
 #
 # Usage:
-#   ./scripts/execute_notebooks.sh            # all notebooks (long)
+#   ./scripts/execute_notebooks.sh            # all, in dependency order
 #   ./scripts/execute_notebooks.sh 07 08 09   # selected notebooks
 set -euo pipefail
 
@@ -15,22 +15,12 @@ JUPYTER="${JUPYTER:-$ROOT_DIR/.venv/bin/jupyter}"
 [[ -x "$PYTHON" ]] || { echo "ERROR: $PYTHON not found. Create the venv first." >&2; exit 1; }
 [[ -x "$JUPYTER" ]] || { echo "ERROR: $JUPYTER not found. Install requirements-dev.txt." >&2; exit 1; }
 
-if [[ "$#" -gt 0 ]]; then
-    SELECTED=()
-    for prefix in "$@"; do
-        match="$(find notebooks -maxdepth 1 -name "${prefix}*.ipynb" | sort | head -1)"
-        [[ -n "$match" ]] || { echo "ERROR: no notebook matches '$prefix'." >&2; exit 1; }
-        SELECTED+=("$(basename "$match")")
-    done
-else
-    SELECTED=()
-    while IFS= read -r notebook; do
-        SELECTED+=("$(basename "$notebook")")
-    done < <(find notebooks -maxdepth 1 -name '*.ipynb' | sort)
-fi
+# shellcheck source=scripts/notebooks-common.sh
+source "$ROOT_DIR/scripts/notebooks-common.sh"
+NOTEBOOKS="$(select_notebooks notebooks "$@")"
 
 cd notebooks
-for notebook in "${SELECTED[@]}"; do
+for notebook in $NOTEBOOKS; do
     echo "=== Executing $notebook ==="
     "$JUPYTER" nbconvert \
         --to notebook \

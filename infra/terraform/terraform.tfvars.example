@@ -4,10 +4,20 @@
 aws_region           = "us-east-1"
 project              = "telco-churn"
 environment          = "dev"
-allowed_ingress_cidr = "0.0.0.0/0" # restrict to your office/home IP
 
-# Optional: set an ACM certificate ARN to enable HTTPS + HTTP redirect.
+# Without a certificate the ALB serves plain HTTP and HTTP Basic sends the
+# username and password in clear text. Restrict access to YOUR public IP
+# (curl https://checkip.amazonaws.com) and use throwaway credentials only.
+# Terraform refuses 0.0.0.0/0 over plain HTTP unless
+# allow_insecure_open_http = true.
+allowed_ingress_cidr = "203.0.113.10/32" # REPLACE with your own IP/32
+
+# With your own domain, a free ACM certificate enables HTTPS + redirect.
 acm_certificate_arn = null
+
+# Cost alarm (AWS Budgets): alerts at 80% actual and 100% forecast spend.
+budget_alert_email = "you@example.com" # REPLACE
+monthly_budget_usd = 60
 
 # Required: create this secret out of band (see README.md) so it never enters
 # Terraform state. It must be a JSON secret containing a "password" key.
@@ -22,6 +32,10 @@ db_skip_final_snapshot  = true
 ecr_image_tag_mutability = "MUTABLE"
 enable_container_insights = false
 
-fastapi_image_tag    = "latest"
-springboot_image_tag = "latest"
-log_retention_days   = 7
+# Image tags are not set here: scripts/deploy-aws.sh builds one versioned tag
+# (IMAGE_TAG or the git version) and passes it for all three images.
+log_retention_days = 7
+
+# RDS rotates its managed password; ECS only reads it at container start, so
+# Spring Boot must be redeployed after each rotation (see the README).
+db_password_rotation_days = 90

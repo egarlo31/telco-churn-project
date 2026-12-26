@@ -37,7 +37,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: fastapi
-          image: telco-churn/fastapi:latest
+          # The tag is pinned in kustomization.yaml (images:).
+          image: telco-churn/fastapi
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

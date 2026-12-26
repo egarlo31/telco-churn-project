@@ -35,3 +35,19 @@ resource "aws_db_instance" "postgres" {
 
   apply_immediately = true
 }
+
+# RDS rotates the managed master password automatically (every 7 days unless
+# changed here). ECS reads the secret only when a container starts, so after
+# each rotation new database connections fail until Spring Boot is redeployed.
+# A long interval keeps that window rare; redeploy after every rotation with:
+#   aws ecs update-service --cluster <cluster> --service <springboot> --force-new-deployment
+# Unverified against a live account: if the provider or API rejects a custom
+# schedule for an RDS-managed secret, remove this resource and keep the
+# manual redeploy step.
+resource "aws_secretsmanager_secret_rotation" "db_master" {
+  secret_id = aws_db_instance.postgres.master_user_secret[0].secret_arn
+
+  rotation_rules {
+    automatically_after_days = var.db_password_rotation_days
+  }
+}

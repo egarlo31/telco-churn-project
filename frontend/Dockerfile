@@ -25,7 +25,13 @@ RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
-COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+# The official entrypoint renders /etc/nginx/templates/*.template into
+# /etc/nginx/conf.d/ at start. Only the variables matched by the filter are
+# substituted, so Nginx's own $variables are left alone.
+COPY frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
+ENV API_UPSTREAM=http://springboot:8080 \
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER='^(API_UPSTREAM|NGINX_LOCAL_RESOLVERS)$'
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

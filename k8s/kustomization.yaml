@@ -7,6 +7,18 @@ resources:
   - postgres.yaml
   - fastapi.yaml
   - springboot.yaml
+  - frontend.yaml
   - networkpolicies.yaml
   # secret.yaml is created locally from secret.example.yaml and is
   # intentionally not listed here (it is gitignored).
+
+# Versioned image tags (never a floating tag), so a cluster cannot keep running a
+# stale image under IfNotPresent. scripts/deploy-k8s.sh reads the tag from
+# here and builds the images with it; bump newTag for every release.
+images:
+  - name: telco-churn/fastapi
+    newTag: "1.0.0"
+  - name: telco-churn/springboot
+    newTag: "1.0.0"
+  - name: telco-churn/frontend
+    newTag: "1.0.0"

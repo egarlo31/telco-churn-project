@@ -112,19 +112,31 @@ def test_default_compose_only_publishes_the_entry_point():
     dev = yaml.load(
         (PROJECT_ROOT / "compose.dev.yaml").read_text(), Loader=PermissiveLoader
     )
-    assert dev["services"]["db"]["ports"] == ["5433:5432"]
-    assert dev["services"]["fastapi"]["ports"] == ["8000:8000"]
+    assert dev["services"]["db"]["ports"] == ["127.0.0.1:5433:5432"]
+    assert dev["services"]["fastapi"]["ports"] == ["127.0.0.1:8000:8000"]
 
 
 def test_kubernetes_hardening_is_declared():
     network_policies = (PROJECT_ROOT / "k8s" / "networkpolicies.yaml").read_text()
-    assert network_policies.count("kind: NetworkPolicy") >= 5
+    assert network_policies.count("kind: NetworkPolicy") >= 7
+    assert "app: frontend" in network_policies
 
-    for manifest in ["k8s/fastapi.yaml", "k8s/springboot.yaml"]:
+    for manifest in ["k8s/fastapi.yaml", "k8s/springboot.yaml", "k8s/frontend.yaml"]:
         text = (PROJECT_ROOT / manifest).read_text()
         assert "readOnlyRootFilesystem: true" in text
         assert "seccompProfile" in text
         assert "automountServiceAccountToken: false" in text
+
+
+def test_kubernetes_images_are_pinned_and_frontend_is_deployed():
+    kustomization = (PROJECT_ROOT / "k8s" / "kustomization.yaml").read_text()
+    assert "frontend.yaml" in kustomization
+
+    for service in ["fastapi", "springboot", "frontend"]:
+        assert f"name: telco-churn/{service}" in kustomization
+
+    for manifest in (PROJECT_ROOT / "k8s").glob("*.yaml"):
+        assert ":latest" not in manifest.read_text(), manifest.name
 
 
 def test_terraform_no_longer_stores_a_database_password():
@@ -135,6 +147,47 @@ def test_terraform_no_longer_stores_a_database_password():
     assert "manage_master_user_password = true" in terraform
     assert "random_password" not in terraform
     assert "aws_secretsmanager_secret.db_password" not in terraform
+
+
+def test_terraform_deploys_frontend_and_routes_api_through_the_alb():
+    terraform = PROJECT_ROOT / "infra" / "terraform"
+    ecs = (terraform / "ecs.tf").read_text()
+    alb = (terraform / "alb.tf").read_text()
+
+    assert 'resource "aws_ecr_repository" "frontend"' in (terraform / "ecr.tf").read_text()
+    assert 'resource "aws_ecs_service" "frontend"' in ecs
+    assert 'name = "API_UPSTREAM"' in ecs
+    assert '"/api/*"' in alb
+    assert "aws_lb_target_group.frontend.arn" in alb
+
+
+def test_terraform_images_use_versioned_tags_and_http_is_guarded():
+    terraform = PROJECT_ROOT / "infra" / "terraform"
+    variables = (terraform / "variables.tf").read_text()
+    alb = (terraform / "alb.tf").read_text()
+
+    for name in ["fastapi", "springboot", "frontend"]:
+        block = variables.split(f'variable "{name}_image_tag"')[1].split("}")[0]
+        assert "default" not in block, name
+    assert "allow_insecure_open_http" in alb
+    assert "aws_budgets_budget" in (terraform / "budget.tf").read_text()
+    assert "automatically_after_days" in (terraform / "rds.tf").read_text()
+
+
+def test_aws_scripts_are_two_step_show_full_plans_and_support_remote_state():
+    scripts = PROJECT_ROOT / "scripts"
+    deploy = (scripts / "deploy-aws.sh").read_text()
+    destroy = (scripts / "destroy-aws.sh").read_text()
+    build = (scripts / "build_and_push_aws.sh").read_text()
+    common = (scripts / "aws-common.sh").read_text()
+
+    assert "-target=aws_ecr_repository.frontend" in deploy
+    assert deploy.index("build_and_push_aws.sh") < deploy.rindex("terraform apply")
+    assert "sed -n" not in deploy + destroy
+    assert "terraform show -no-color" in common
+    assert "terraform.tfstate" not in destroy
+    assert "terraform state list" in destroy
+    assert ":latest" not in build
 
 
 def test_terraform_https_and_redirect_are_configured():

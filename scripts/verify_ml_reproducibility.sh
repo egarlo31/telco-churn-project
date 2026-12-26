@@ -48,18 +48,12 @@ rsync -a \
 
 cd "$SANDBOX/notebooks"
 
-if [[ -n "${NOTEBOOK_PREFIXES:-}" ]]; then
-    NOTEBOOKS=()
-    for prefix in $NOTEBOOK_PREFIXES; do
-        match="$(find . -maxdepth 1 -name "${prefix}*.ipynb" | sort | head -1)"
-        [[ -n "$match" ]] || { echo "ERROR: no notebook matches '$prefix'." >&2; exit 1; }
-        NOTEBOOKS+=("$match")
-    done
-else
-    NOTEBOOKS=($(find . -maxdepth 1 -name '*.ipynb' | sort))
-fi
+# shellcheck source=scripts/notebooks-common.sh
+source "$ROOT_DIR/scripts/notebooks-common.sh"
+# shellcheck disable=SC2086  # prefixes are a space-separated list
+NOTEBOOKS="$(select_notebooks . ${NOTEBOOK_PREFIXES:-})"
 
-for notebook in "${NOTEBOOKS[@]}"; do
+for notebook in $NOTEBOOKS; do
     echo "=== Executing $notebook ==="
     "$JUPYTER" nbconvert \
         --to notebook \

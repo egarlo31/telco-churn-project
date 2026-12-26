@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.telcochurn.app.config.MlServiceProperties;
 import com.telcochurn.app.dto.ml.MlPredictionRequest;
 import com.telcochurn.app.dto.ml.MlPredictionResponse;
+import com.telcochurn.app.exception.InvalidRequestException;
 import com.telcochurn.app.exception.MlServiceException;
 import com.telcochurn.app.exception.MlTimeoutException;
 import java.io.IOException;
@@ -131,6 +132,16 @@ class MlClientTest {
     }
 
     @Test
+    void predictMapsRejectedCustomerDataToInvalidRequest() {
+        responseStatus = 422;
+        responseBody = "{\"detail\":[]}";
+
+        assertThatThrownBy(() -> mlClient.predict(request()))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("Correct the customer");
+    }
+
+    @Test
     void predictMapsReadTimeoutToMlTimeoutException() {
         responseDelayMillis = 2000;
         MlClient shortTimeoutClient = clientWithTimeouts(
@@ -173,6 +184,39 @@ class MlClientTest {
     @Test
     void predictRejectsIncompleteResponse() {
         responseBody = "{\"request_id\":\"ml-1\"}";
+
+        assertThatThrownBy(() -> mlClient.predict(request()))
+                .isInstanceOf(MlServiceException.class)
+                .hasMessageContaining("incomplete");
+    }
+
+    @Test
+    void predictRejectsResponseWithoutChurnPrediction() {
+        responseBody = """
+                {
+                  "request_id": "ml-1",
+                  "churn_probability": 0.8234,
+                  "decision_threshold": 0.39,
+                  "model_version": "lightgbm-tuned-v1"
+                }
+                """;
+
+        assertThatThrownBy(() -> mlClient.predict(request()))
+                .isInstanceOf(MlServiceException.class)
+                .hasMessageContaining("incomplete");
+    }
+
+    @Test
+    void predictRejectsNullChurnPrediction() {
+        responseBody = """
+                {
+                  "request_id": "ml-1",
+                  "churn_probability": 0.8234,
+                  "churn_prediction": null,
+                  "decision_threshold": 0.39,
+                  "model_version": "lightgbm-tuned-v1"
+                }
+                """;
 
         assertThatThrownBy(() -> mlClient.predict(request()))
                 .isInstanceOf(MlServiceException.class)

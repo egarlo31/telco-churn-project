@@ -18,10 +18,21 @@ resource "aws_ecr_repository" "springboot" {
   }
 }
 
+resource "aws_ecr_repository" "frontend" {
+  name                 = "${local.name_prefix}/frontend"
+  image_tag_mutability = var.ecr_image_tag_mutability
+  force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
 resource "aws_ecr_lifecycle_policy" "keep_last_10" {
   for_each = {
     fastapi    = aws_ecr_repository.fastapi.name
     springboot = aws_ecr_repository.springboot.name
+    frontend   = aws_ecr_repository.frontend.name
   }
 
   repository = each.value

@@ -19,6 +19,7 @@ tests
 infra
 k8s
 scripts
+experiments
 
 # Local configuration and secrets.
 .env

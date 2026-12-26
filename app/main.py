@@ -79,7 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             extra={"path": request.url.path, "errors": errors},
         )
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": errors},
         )
 

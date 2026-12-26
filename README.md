@@ -1,9 +1,21 @@
 # Telco Customer Churn Prediction Platform
 
-An end-to-end churn prediction platform: reproducible machine-learning
-notebooks, a calibrated FastAPI inference service, a secured Spring Boot
-orchestration API, a React dashboard, PostgreSQL persistence, and
-Docker / Kubernetes / Terraform deployment paths.
+Predicts which telecom customers are likely to cancel their service, so a
+retention team can contact them first. This repository contains the whole
+path from raw data to a working application:
+
+- **Model:** a calibrated LightGBM classifier trained on the IBM Telco
+  dataset (7,043 customers), with reproducible notebooks and a benchmark
+  against 11 other model families. On the test set it reaches 0.847 ROC-AUC
+  and detects 85% of the customers who leave, at 47% precision.
+- **Application:** a React dashboard to manage customers and request
+  predictions, a secured Spring Boot API, a FastAPI inference service and a
+  PostgreSQL database that stores every prediction.
+- **Operations:** Docker Compose for local use, plus Kubernetes manifests,
+  Terraform for AWS and CI with automated tests.
+
+It is a portfolio project, verified for local and demonstration use. The
+Kubernetes and AWS deployments have not been run on real infrastructure.
 
 **Release: v1.0.0** (post-audit remediation; see
 `docs/REMEDIATION_REPORT.md`).
@@ -201,6 +213,45 @@ frequencies (mean 0.267 vs observed 0.265).
 include zero. The advantage is marginal and not statistically conclusive;
 Logistic Regression remains a defensible, cheaper alternative.
 
+### Architecture benchmark (`experiments/`)
+
+Would another model do better? Eleven families were compared with the served
+one: six PyTorch networks (MLP, MLP with periodic embeddings, ResNet, DCNv2,
+FT-Transformer, TabM) and five classical models. Nested cross-validation
+(5 outer x 4 inner folds, 3 seeds, 12 configurations per family) on the
+training split only; the test set was not used.
+
+| Model | ROC-AUC | PR-AUC | Log loss | Accuracy @ 0.5 |
+|---|---|---|---|---|
+| Served LightGBM + logistic regression on new features (average) | **0.8509** | 0.6718 | **0.4091** | 0.807 |
+| Logistic regression on new features | 0.8500 | **0.6719** | 0.4102 | **0.809** |
+| Average of the five classical families | 0.8498 | 0.6689 | 0.4106 | 0.807 |
+| Tuned LightGBM / XGBoost / CatBoost | 0.8495 | 0.668 | 0.411 | 0.806-0.807 |
+| **Served model** | 0.8482 | 0.6650 | 0.4124 | 0.805 |
+| Best network (TabM) | 0.8480 | 0.6632 | 0.4132 | **0.809** |
+| FT-Transformer | 0.8469 | 0.6590 | 0.4150 | 0.806 |
+
+**Conclusion:** no other architecture clearly beats the served model on
+ROC-AUC or PR-AUC, and very different models reach the same ceiling, so the
+limit appears to be the information in the data. Averaging the served model
+with a logistic regression on engineered features (log tenure, contract x
+internet interactions) does help consistently, but only by 0.0027 ROC-AUC (95%
+CI 0.0013 to 0.0040), with no gain in tuned F1. That does not justify serving
+and recalibrating two models, so the served model is unchanged. The features
+were designed on the same training data, so the gain may be slightly optimistic.
+
+```bash
+pip install -r requirements-dl.txt             # adds PyTorch
+python -m experiments.run_benchmark            # networks use Metal (MPS) if available
+python -m experiments.summarize                # table with confidence intervals
+python -m experiments.features                 # ablation per feature group
+python -m experiments.feature_candidates       # new features vs the served model
+```
+
+Finished folds are kept in `experiments/cache/`, so the benchmark resumes.
+Results: `data/processed/architecture_benchmark.csv`, `feature_ablation.csv`
+and `feature_candidates.csv`.
+
 ### Global SHAP importance (test population, raw model)
 
 | Original feature | Mean absolute SHAP | Share |
@@ -262,7 +313,14 @@ curl -u "$APP_AUTH_USERNAME:$APP_AUTH_PASSWORD" \
 
 Errors use a consistent body (`ApiError`), with `fieldErrors` for validation
 failures. Upstream inference failures map to **502** (unavailable, malformed
-response, upstream error) or **504** (connect/read timeout).
+response, upstream error) or **504** (connect/read timeout). If the model
+rejects stored attributes (customers saved under older rules), the API answers
+**400** and asks to correct the customer.
+
+Customer rules: `tenure` 0-100, charges up to 99,999,999.99 with at most two decimals, `customerId`
+without `/ \ ; %`, and add-ons consistent with their base service
+(`"No phone service"` / `"No internet service"` if and only if
+`phoneService` / `internetService` is `"No"`), as in the training data.
 
 ### FastAPI inference service (internal, port 8000)
 
@@ -313,6 +371,7 @@ JSON-serializable 422 response.
 │   ├── seed.sql                  Idempotent development seed
 │   └── queries.sql               Operational queries
 ├── springboot/                   Spring Boot API (security, CRUD, prediction) + tests
+├── experiments/                  Architecture and feature benchmarks (PyTorch, boosting)
 ├── frontend/                     React SPA (dashboard, customers, prediction, model info)
 │                                 + Vitest unit tests + Playwright E2E + Nginx/Dockerfile
 ├── notebooks/                    01-10: audit -> EDA -> preprocessing -> models -> tuning ->
@@ -327,6 +386,7 @@ JSON-serializable 422 response.
 ├── Dockerfile                    FastAPI image
 ├── Makefile                      Single-command workflows
 ├── requirements*.txt             Pinned dependencies
+├── LICENSE                       MIT
 └── README.md
 ```
 
@@ -378,7 +438,8 @@ Spring Boot needs PostgreSQL, `DB_PASSWORD` (or `POSTGRES_PASSWORD`) and
 
 Manifests live in `k8s/` and are validated against Kubernetes schemas
 (kubeconform). See `k8s/README.md`. Features: ConfigMap, Secret references,
-probes, resource limits, PostgreSQL StatefulSet + PVC, and default-deny
+probes, resource limits, PostgreSQL StatefulSet + PVC, the React/Nginx
+frontend, versioned image tags (no `:latest`) and default-deny
 NetworkPolicies. Deployment has **not** been verified on a live cluster.
 
 ## AWS deployment
@@ -394,6 +455,7 @@ cp infra/terraform/backend.tf.example infra/terraform/backend.tf
 cd infra/terraform && cp terraform.tfvars.example terraform.tfvars
 cd ../.. && make deploy-aws                      # plan + explicit approval
 make destroy-aws                                # destroy plan + explicit approval
+# IMAGE_TAG=v1.0.0 make deploy-aws pins the release tag; see infra/terraform/README.md
 ```
 
 HTTPS on the ALB requires `acm_certificate_arn`; HTTP redirects to HTTPS once a
@@ -427,12 +489,12 @@ error, never a silent skip.
 
 | Active suite | Result |
 |---|---|
-| Python project tests (FastAPI, contracts, version policy) | 51 passed |
+| Python project tests (FastAPI, contracts, version policy, features) | 56 passed |
 | ML quality gates | 13 passed |
-| Active remediation-state audit tests | 8 passed |
-| Java tests (unit, slice, H2 integration, security) | 38 passed |
+| Active remediation-state audit tests | 12 passed |
+| Java tests (unit, slice, H2 integration, security) | 78 passed |
 | PostgreSQL schema/constraint tests | passed |
-| Frontend unit tests (Vitest) | 30 passed |
+| Frontend unit tests (Vitest) | 44 passed |
 | Frontend lint / typecheck / production build | passed |
 | Playwright browser E2E (isolated stack) | 11 passed |
 | Notebooks 01-10 | executed successfully (04-10 re-executed in v1.0.0 finalisation) |
@@ -559,6 +621,15 @@ persistence, restart behaviour) - was executed in this repository.
   recreate them.
 - The threshold JSON names its model artifact; the inference service refuses a
   mismatched pair.
+- Run the notebooks in dependency order: 01-06, **10**, 07, 08, 09. Notebook 10
+  writes the calibrated model that 07-09 read. `scripts/execute_notebooks.sh`
+  and the reproducibility check already use this order.
 - `scripts/verify_ml_reproducibility.sh` re-executes notebooks in a sandbox and
   compares artifacts with documented tolerances (also wired to the scheduled
   `ml-reproducibility` workflow).
+
+## License
+
+Code released under the [MIT License](LICENSE). The Telco Customer Churn
+dataset in `data/` is IBM sample data: it is not covered by this license and
+remains subject to its original terms.

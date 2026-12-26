@@ -16,12 +16,14 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
   const [healthMessage, setHealthMessage] = useState('')
   const [customerCount, setCustomerCount] = useState<number | null>(null)
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [customersError, setCustomersError] = useState<string | null>(null)
+  const [modelError, setModelError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
 
-    async function load() {
+    // Independent requests: each card fills as soon as its own data arrives.
+    async function loadHealth() {
       try {
         const value = await api.health()
         if (active) {
@@ -31,7 +33,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
       } catch {
         if (active) setHealth('error')
       }
+    }
 
+    async function loadCustomerCount() {
       try {
         const page = await api.listCustomers(0, 1)
         if (active) setCustomerCount(page.totalElements)
@@ -41,20 +45,26 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
           onUnauthorized()
           return
         }
-        setError(caught instanceof Error ? caught.message : 'Could not load customers.')
+        setCustomersError(caught instanceof Error ? caught.message : 'Could not load customers.')
       }
+    }
 
+    async function loadModel() {
       try {
         const info = await loadModelInfo()
         if (active) setModelInfo(info)
       } catch (caught) {
         if (active) {
-          setError(caught instanceof Error ? caught.message : 'Could not load model information.')
+          setModelError(
+            caught instanceof Error ? caught.message : 'Could not load model information.',
+          )
         }
       }
     }
 
-    void load()
+    void loadHealth()
+    void loadCustomerCount()
+    void loadModel()
     return () => {
       active = false
     }
@@ -69,8 +79,6 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         </p>
       </header>
 
-      {error && <ErrorBanner message={error} />}
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Card title="System health" subtitle="Spring Boot /api/health">
           {health === 'loading' && <Spinner />}
@@ -84,7 +92,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         </Card>
 
         <Card title="Customers" subtitle="Rows in the customers table">
-          {customerCount === null ? (
+          {customersError ? (
+            <ErrorBanner message={customersError} />
+          ) : customerCount === null ? (
             <Spinner />
           ) : (
             <p className="text-3xl font-semibold tabular-nums text-slate-50">{customerCount}</p>
@@ -92,7 +102,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         </Card>
 
         <Card title="Served model" subtitle="Artifact-backed configuration">
-          {modelInfo === null ? (
+          {modelError ? (
+            <ErrorBanner message={modelError} />
+          ) : modelInfo === null ? (
             <Spinner />
           ) : (
             <dl className="space-y-2 text-sm">
