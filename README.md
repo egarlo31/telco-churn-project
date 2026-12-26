@@ -1,9 +1,21 @@
 # Telco Customer Churn Prediction Platform
 
-An end-to-end churn prediction platform: reproducible machine-learning
-notebooks, a calibrated FastAPI inference service, a secured Spring Boot
-orchestration API, a React dashboard, PostgreSQL persistence, and
-Docker / Kubernetes / Terraform deployment paths.
+Predicts which telecom customers are likely to cancel their service, so a
+retention team can contact them first. This repository contains the whole
+path from raw data to a working application:
+
+- **Model:** a calibrated LightGBM classifier trained on the IBM Telco
+  dataset (7,043 customers), with reproducible notebooks and a benchmark
+  against 11 other model families. On the test set it reaches 0.847 ROC-AUC
+  and detects 85% of the customers who leave, at 47% precision.
+- **Application:** a React dashboard to manage customers and request
+  predictions, a secured Spring Boot API, a FastAPI inference service and a
+  PostgreSQL database that stores every prediction.
+- **Operations:** Docker Compose for local use, plus Kubernetes manifests,
+  Terraform for AWS and CI with automated tests.
+
+It is a portfolio project, verified for local and demonstration use. The
+Kubernetes and AWS deployments have not been run on real infrastructure.
 
 **Release: v1.0.0** (post-audit remediation; see
 `docs/REMEDIATION_REPORT.md`).
