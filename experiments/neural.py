@@ -109,7 +109,9 @@ class FTTransformer(nn.Module):
         super().__init__()
         self.w = nn.Parameter(torch.randn(n_num, d) / math.sqrt(d))
         self.b = nn.Parameter(torch.randn(n_num, d) / math.sqrt(d))
-        self.cat = nn.ModuleList(nn.Embedding(c, d) for c in cards)
+        # One table for all columns: a single GPU lookup instead of one per column.
+        self.cat = nn.Embedding(sum(cards), d)
+        self.register_buffer("offsets", torch.tensor([0, *cards[:-1]]).cumsum(0))
         self.cls = nn.Parameter(torch.randn(1, 1, d) / math.sqrt(d))
         layer = nn.TransformerEncoderLayer(d, heads, 2 * d, dropout, "gelu",
                                            batch_first=True, norm_first=True)
@@ -117,8 +119,8 @@ class FTTransformer(nn.Module):
         self.head = nn.Sequential(nn.LayerNorm(d), nn.ReLU(), nn.Linear(d, 1))
 
     def forward(self, num, cat):
-        tokens = [self.cls.expand(len(num), -1, -1), num[..., None] * self.w + self.b]
-        tokens += [e(cat[:, i])[:, None] for i, e in enumerate(self.cat)]
+        tokens = [self.cls.expand(len(num), -1, -1), num[..., None] * self.w + self.b,
+                  self.cat(cat + self.offsets)]
         return self.head(self.encoder(torch.cat(tokens, 1))[:, 0])
 
 
@@ -215,7 +217,7 @@ def fit_predict(family, config, X_fit, y_fit, X_val, y_val, X_out, seed, device=
 
     model = ARCHITECTURES[family](len(encoder.num), encoder.cards, **config["arch"]).to(device)
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=config["lr"], weight_decay=config["weight_decay"])
+        model.parameters(), lr=config["lr"], weight_decay=config["weight_decay"], fused=True)
 
     def predict(data):
         model.eval()
