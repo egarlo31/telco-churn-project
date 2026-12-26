@@ -48,6 +48,7 @@ describe('customerSchema', () => {
     ['tenure', 101],
     ['monthlyCharges', 1e12],
     ['totalCharges', 1e12],
+    ['monthlyCharges', 70.705],
     ['customerId', 'a/b'],
     ['customerId', 'a%b'],
     ['customerId', '..'],

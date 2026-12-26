@@ -25,6 +25,8 @@ export const INTERNET_ADD_ONS = [
 
 // Same limits as the API (CustomerRequest.java).
 const MAX_CHARGES = 99_999_999.99
+const hasCents = (value: number) => Number(value.toFixed(2)) === value
+const CENTS_MESSAGE = 'Use at most two decimals'
 // Characters the API cannot accept in a URL path segment.
 // eslint-disable-next-line no-control-regex
 const CUSTOMER_ID = /^(?!\.{1,2}$)[^/\\;%\u0000-\u001f\u007f\u2028\u2029]*$/
@@ -53,8 +55,8 @@ const customerFields = z.object({
   paperlessBilling: z.enum(YES_NO),
   paymentMethod: z.enum(PAYMENT_METHOD),
   tenure: z.number().int().min(0, 'Tenure cannot be negative').max(100, 'Tenure cannot exceed 100 months'),
-  monthlyCharges: z.number().min(0, 'Monthly charges cannot be negative').max(MAX_CHARGES, 'Monthly charges are too high'),
-  totalCharges: z.number().min(0, 'Total charges cannot be negative').max(MAX_CHARGES, 'Total charges are too high'),
+  monthlyCharges: z.number().min(0, 'Monthly charges cannot be negative').max(MAX_CHARGES, 'Monthly charges are too high').refine(hasCents, CENTS_MESSAGE),
+  totalCharges: z.number().min(0, 'Total charges cannot be negative').max(MAX_CHARGES, 'Total charges are too high').refine(hasCents, CENTS_MESSAGE),
 })
 
 export const customerSchema = customerFields.superRefine((customer, context) => {

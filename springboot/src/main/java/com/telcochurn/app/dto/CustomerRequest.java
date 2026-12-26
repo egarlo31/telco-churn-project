@@ -3,6 +3,7 @@ package com.telcochurn.app.dto;
 import com.telcochurn.app.validation.ConsistentServices;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -81,10 +82,12 @@ public record CustomerRequest(
         @NotNull @Min(0) @Max(100)
         Integer tenure,
 
-        @NotNull @DecimalMin("0.0") @DecimalMax("99999999.99")
+        // PostgreSQL would silently round extra decimals, so the stored amount
+        // would differ from the one returned by the API.
+        @NotNull @DecimalMin("0.0") @DecimalMax("99999999.99") @Digits(integer = 8, fraction = 2)
         BigDecimal monthlyCharges,
 
-        @NotNull @DecimalMin("0.0") @DecimalMax("99999999.99")
+        @NotNull @DecimalMin("0.0") @DecimalMax("99999999.99") @Digits(integer = 8, fraction = 2)
         BigDecimal totalCharges,
 
         @Pattern(regexp = "Yes|No")

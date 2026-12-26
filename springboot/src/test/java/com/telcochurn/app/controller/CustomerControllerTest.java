@@ -70,6 +70,19 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.customerId").value(TestCustomers.CUSTOMER_ID));
     }
 
+    @ParameterizedTest
+    @CsvSource({"70.705, 400", "70.7, 201", "70.70, 201", "99999999.99, 201"})
+    void chargesAcceptAtMostTwoDecimals(String amount, int expected) throws Exception {
+        when(customerService.create(any())).thenReturn(response());
+        ObjectNode body = objectMapper.valueToTree(TestCustomers.validRequest());
+        body.put("monthlyCharges", new java.math.BigDecimal(amount));
+
+        mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.toString()))
+                .andExpect(status().is(expected));
+    }
+
     @Test
     void createRejectsInvalidPayload() throws Exception {
         CustomerRequest invalid = new CustomerRequest(
