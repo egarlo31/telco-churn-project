@@ -145,6 +145,8 @@ export function CustomersPage({ api, onUnauthorized, onPredict }: CustomersPageP
           subtitle="Values are validated in the browser and again by Spring Boot."
         >
           <CustomerForm
+            // A new form per customer: the default values are only read on mount.
+            key={editing === 'new' ? 'new' : `edit:${editing.customerId}`}
             initial={editing === 'new' ? undefined : editing}
             submitLabel={editing === 'new' ? 'Create customer' : 'Save changes'}
             busy={busy}

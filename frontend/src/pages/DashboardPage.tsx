@@ -16,7 +16,8 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
   const [healthMessage, setHealthMessage] = useState('')
   const [customerCount, setCustomerCount] = useState<number | null>(null)
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [customersError, setCustomersError] = useState<string | null>(null)
+  const [modelError, setModelError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -44,7 +45,7 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
           onUnauthorized()
           return
         }
-        setError(caught instanceof Error ? caught.message : 'Could not load customers.')
+        setCustomersError(caught instanceof Error ? caught.message : 'Could not load customers.')
       }
     }
 
@@ -54,7 +55,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         if (active) setModelInfo(info)
       } catch (caught) {
         if (active) {
-          setError(caught instanceof Error ? caught.message : 'Could not load model information.')
+          setModelError(
+            caught instanceof Error ? caught.message : 'Could not load model information.',
+          )
         }
       }
     }
@@ -76,8 +79,6 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         </p>
       </header>
 
-      {error && <ErrorBanner message={error} />}
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Card title="System health" subtitle="Spring Boot /api/health">
           {health === 'loading' && <Spinner />}
@@ -91,7 +92,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         </Card>
 
         <Card title="Customers" subtitle="Rows in the customers table">
-          {customerCount === null ? (
+          {customersError ? (
+            <ErrorBanner message={customersError} />
+          ) : customerCount === null ? (
             <Spinner />
           ) : (
             <p className="text-3xl font-semibold tabular-nums text-slate-50">{customerCount}</p>
@@ -99,7 +102,9 @@ export function DashboardPage({ api, onUnauthorized }: DashboardPageProps) {
         </Card>
 
         <Card title="Served model" subtitle="Artifact-backed configuration">
-          {modelInfo === null ? (
+          {modelError ? (
+            <ErrorBanner message={modelError} />
+          ) : modelInfo === null ? (
             <Spinner />
           ) : (
             <dl className="space-y-2 text-sm">
