@@ -112,8 +112,8 @@ def test_default_compose_only_publishes_the_entry_point():
     dev = yaml.load(
         (PROJECT_ROOT / "compose.dev.yaml").read_text(), Loader=PermissiveLoader
     )
-    assert dev["services"]["db"]["ports"] == ["5433:5432"]
-    assert dev["services"]["fastapi"]["ports"] == ["8000:8000"]
+    assert dev["services"]["db"]["ports"] == ["127.0.0.1:5433:5432"]
+    assert dev["services"]["fastapi"]["ports"] == ["127.0.0.1:8000:8000"]
 
 
 def test_kubernetes_hardening_is_declared():

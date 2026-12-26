@@ -18,6 +18,7 @@ PRUNED_NAMES = {
     ".ruff_cache",
     ".mypy_cache",
     "__pycache__",
+    "cache",
     "node_modules",
     "dist",
     "coverage",

@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Lint (historical audit snapshot excluded)
-        run: ruff check app tests database/scripts scripts --exclude tests/audit
+        run: ruff check app experiments tests database/scripts scripts --exclude tests/audit
       - name: Project tests
         run: pytest -q --ignore=tests/audit --ignore=tests/quality
       - name: Active remediation-state tests
@@ -219,7 +219,7 @@ jobs:
         # The kubeconform container action only sees the workspace volume,
         # so the rendered file must live in the workspace (a runner /tmp path
         # is not visible inside the container).
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform:v0.8.0
         with:
           args: -strict -summary rendered-k8s.yaml
       - name: Remove rendered manifest

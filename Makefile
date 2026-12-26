@@ -76,7 +76,7 @@ lint: lint-python lint-frontend
 
 lint-python:
 	@test -x "$(PYTHON)" || { echo "ERROR: $(PYTHON) not found. Create the venv and install requirements-dev.txt."; exit 1; }
-	.venv/bin/ruff check app tests database/scripts scripts --exclude tests/audit
+	.venv/bin/ruff check app experiments tests database/scripts scripts --exclude tests/audit
 
 lint-frontend:
 	@command -v $(NPM) >/dev/null 2>&1 || { echo "ERROR: npm not found. Install Node.js 22+."; exit 1; }
